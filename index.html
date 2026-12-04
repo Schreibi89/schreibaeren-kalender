@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Schreibären-Kalender</title>
+<style>
+:root {
+  --bg: #f7f3ee;
+  --card: #ffffff;
+  --paper: #fff9f0;
+  --ink: #2c3e50;
+  --accent: #e07a5f;
+  --accent2: #3d5a80;
+  --soft: #81b29a;
+  --highlight: #f2cc8f;
+  --shadow: 0 4px 12px rgba(0,0,0,0.08);
+  --radius: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 16px;
+  padding-bottom: 40px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--accent2);
+}
+button {
+  background: var(--card);
+  border: none;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.1s, background 0.2s;
+}
+button:active { transform: scale(0.97); }
+button.primary { background: var(--accent); color: white; }
+button.icon { padding: 10px; font-size: 1.2rem; }
+.controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.kw {
+  font-weight: 600;
+  color: var(--accent2);
+  min-width: 60px;
+}
+.day-strip-wrap {
+  position: relative;
+  margin-bottom: 20px;
+}
+.day-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 8px 4px 16px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.day-strip::-webkit-scrollbar { height: 6px; }
+.day-card {
+  scroll-snap-align: center;
+  min-width: 110px;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 12px 8px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  border: 3px solid transparent;
+  transition: border 0.2s, transform 0.15s;
+  flex-shrink: 0;
+}
+.day-card:hover { transform: translateY(-2px); }
+.day-card.selected {
+  border-color: var(--accent);
+  background: #fff5f0;
+  transform: scale(1.04);
+}
+.day-card.today {
+  background: #f0f7f4;
+}
+.day-card .wd { font-size: 0.85rem; font-weight: 600; color: #666; }
+.day-card .date { font-size: 1.1rem; font-weight: 700; margin: 4px 0; }
+.day-card .mini { font-size: 0.7rem; color: #888; height: 2.4em; overflow: hidden; }
+.greeting {
+  text-align: center;
+  margin: 16px 0 12px;
+  font-size: 1.15rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.greeting .sub { color: #666; font-size: 1rem; margin-top: 4px; }
+.events {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+  min-height: 80px;
+}
+.event-item {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+  align-items: center;
+}
+.event-item:last-child { border: none; }
+.event-time { font-weight: 600; min-width: 60px; color: var(--accent2); }
+.event-title { flex: 1; }
+.add-btn { margin-top: 8px; width: 100%; }
+.checklists-title {
+  font-size: 1.2rem;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.checklists {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+  margin-top: 8px;
+}
+.paper {
+  background: var(--paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    #e8e0d5 28px
+  );
+  border-radius: 8px;
+  padding: 16px 16px 20px;
+  box-shadow: 2px 4px 12px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(0,0,0,0.05);
+  position: relative;
+  transform: rotate(-0.5deg);
+  cursor: grab;
+}
+.paper:nth-child(even) { transform: rotate(0.6deg); }
+.paper:active { cursor: grabbing; }
+.paper-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 1.1rem;
+  border: 2px solid white;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 1rem;
+}
+.task input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--soft); }
+.task.done span { text-decoration: line-through; color: #999; }
+.add-task {
+  margin-top: 10px;
+  background: transparent;
+  border: 1px dashed #ccc;
+  color: #666;
+  width: 100%;
+  padding: 6px;
+  font-size: 0.9rem;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+.modal.open { display: flex; }
+.modal-content {
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  max-width: 480px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+.modal h2 { margin-bottom: 16px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; margin-bottom: 4px; font-weight: 500; }
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+.member-row, .feed-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 8px;
+  background: #f9f9f9;
+  border-radius: 10px;
+}
+.member-row img, .avatar-small { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.close-modal { float: right; background: none; font-size: 1.4rem; padding: 0 8px; }
+@media (max-width: 700px) {
+  .day-card { min-width: 90px; }
+  h1 { font-size: 1.4rem; }
+  .checklists { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Schreibären-Kalender</h1>
+  <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
+</header>
+
+<div class="controls">
+  <div class="kw" id="kwDisplay">KW –</div>
+  <button id="datePickerBtn">📅 Datum wählen</button>
+  <button id="todayBtn">Heute</button>
+</div>
+
+<div class="day-strip-wrap">
+  <div class="day-strip" id="dayStrip"></div>
+</div>
+
+<div class="greeting" id="greeting"></div>
+
+<div class="events" id="events"></div>
+
+<h2 class="checklists-title">Tägliche Checklisten</h2>
+<div class="checklists" id="checklists"></div>
+
+<!-- Date Picker Modal -->
+<div class="modal" id="dateModal">
+  <div class="modal-content">
+    <button class="close-modal" data-close>&times;</button>
+    <h2>Datum wählen</h2>
+    <input type="date" id="dateInput" style="font-size:1.1rem; padding:12px;">
+    <button class="primary" style="width:100%; margin-top:12px;" id="goToDate">Gehe zu diesem Tag</button>
+  </div>
+</div>
+
+<!-- Add Event Modal -->
+<div class="modal" id="eventModal">
+  <div class="modal-content">
+    <button class="close-modal" data-close>&times;</button>
+    <h2>Termin hinzufügen</h2>
+    <div class="form-group"><label>Titel</label><input type="text" id="evTitle" placeholder="z.B. Zahnarzt"></div>
+    <div class="form-group"><label>Uhrzeit (optional)</label><input type="time" id="evTime"></div>
+    <div class="form-group"><label><input type="checkbox" id="evAllDay"> Ganztägig</label></div>
+    <div class="form-group"><label>Notiz</label><textarea id="evNote" rows="2"></textarea></div>
+    <button class="primary" style="width:100%;" id="saveEvent">Speichern</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal" id="settingsModal">
+  <div class="modal-content">
+    <button class="close-modal" data-close>&times;</button>
+    <h2>Einstellungen</h2>
+    <h3 style="margin:16px 0 8px;">Familienmitglieder</h3>
+    <div id="membersList"></div>
+    <button id="addMemberBtn" style="margin-top:8px;">+ Mitglied hinzufügen</button>
+    <hr style="margin:20px 0; border:none; border-top:1px solid #eee;">
+    <h3 style="margin-bottom:8px;">Externe Kalender (ICS-Links)</h3>
+    <div id="feedsList"></div>
+    <div class="form-group" style="margin-top:12px;">
+      <input type="url" id="newFeedUrl" placeholder="https://.../calendar.ics">
+      <input type="text" id="newFeedName" placeholder="Name (optional)" style="margin-top:6px;">
+      <button id="addFeedBtn" style="margin-top:6px; width:100%;">Kalender hinzufügen</button>
+    </div>
+    <p style="font-size:0.8rem; color:#888; margin-top:8px;">Hinweis: Viele ICS-Links blockieren direkte Abfragen (CORS). Für den Prototyp funktioniert es, wenn der Server es erlaubt.</p>
+  </div>
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal" id="memberModal">
+  <div class="modal-content">
+    <button class="close-modal" data-close>&times;</button>
+    <h2>Familienmitglied</h2>
+    <div class="form-group"><label>Name</label><input type="text" id="memName"></div>
+    <div class="form-group"><label>Foto</label><input type="file" id="memPhoto" accept="image/*"></div>
+    <div id="memPreview" style="text-align:center; margin:8px 0;"></div>
+    <button class="primary" id="saveMember" style="width:100%;">Speichern</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'schreibaeren-kalender-v1';
+
+let state = {
+  selectedDate: new Date(),
+  members: [],
+  localEvents: [],
+  feeds: [],
+  checks: {},
+  order: []
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      state.members = data.members || [];
+      state.localEvents = data.localEvents || [];
+      state.feeds = data.feeds || [];
+      state.checks = data.checks || {};
+      state.order = data.order || [];
+    }
+  } catch(e) {}
+  if (state.members.length === 0) {
+    state.members = [
+      { id: 'papa', name: 'Papa', photo: null, tasks: [
+        { id: 't1', text: 'Zähne putzen' },
+        { id: 't2', text: 'Duschen' }
+      ]},
+      { id: 'mama', name: 'Mama', photo: null, tasks: [
+        { id: 't3', text: 'Brotdose' },
+        { id: 't4', text: 'Lehrertasche' },
+        { id: 't5', text: 'Sport' }
+      ]},
+      { id: 'lilou', name: 'Lilou', photo: null, tasks: [
+        { id: 't6', text: 'Nase putzen' },
+        { id: 't7', text: 'Zahnspange' }
+      ]}
+    ];
+    state.order = state.members.map(m => m.id);
+    state.localEvents = [
+      { id: 'e1', title: 'Aufstehen', time: '09:00', date: formatDate(new Date()), allDay: false },
+      { id: 'e2', title: 'Zahnarzt', time: '11:00', date: formatDate(new Date()), allDay: false },
+      { id: 'e3', title: 'Abendessen', time: '18:00', date: formatDate(new Date()), allDay: false }
+    ];
+    save();
+  }
+  if (!state.order.length) state.order = state.members.map(m => m.id);
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    members: state.members,
+    localEvents: state.localEvents,
+    feeds: state.feeds,
+    checks: state.checks,
+    order: state.order
+  }));
+}
+
+function formatDate(d) {
+  return d.toISOString().split('T')[0];
+}
+function parseDate(s) {
+  const [y,m,d] = s.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+function getKW(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+}
+function sameDay(a, b) {
+  return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+}
+
+function getEventsForDate(dateStr) {
+  const local = state.localEvents.filter(e => e.date === dateStr);
+  return local.sort((a,b) => (a.time||'99') .localeCompare(b.time||'99'));
+}
+
+function renderCalendar() {
+  const strip = document.getElementById('dayStrip');
+  strip.innerHTML = '';
+  const center = new Date(state.selectedDate);
+  const start = new Date(center);
+  start.setDate(start.getDate() - 7);
+  for (let i = 0; i < 15; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    if (sameDay(d, new Date())) card.classList.add('today');
+    if (sameDay(d, state.selectedDate)) card.classList.add('selected');
+    const events = getEventsForDate(formatDate(d));
+    const mini = events.slice(0,2).map(e => e.title).join('<br>') || '';
+    card.innerHTML = `
+      <div class="wd">${d.toLocaleDateString('de-DE', {weekday:'short'})}</div>
+      <div class="date">${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}.</div>
+      <div class="mini">${mini}</div>
+    `;
+    card.onclick = () => selectDate(d);
+    strip.appendChild(card);
+  }
+  setTimeout(() => {
+    const sel = strip.querySelector('.selected');
+    if (sel) sel.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+  }, 50);
+  document.getElementById('kwDisplay').textContent = 'KW ' + getKW(state.selectedDate);
+}
+
+function selectDate(d) {
+  state.selectedDate = new Date(d);
+  renderAll();
+}
+
+function renderGreeting() {
+  const d = state.selectedDate;
+  const events = getEventsForDate(formatDate(d));
+  const dateStr = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const today = sameDay(d, new Date());
+  const prefix = today ? 'Heute' : d.toLocaleDateString('de-DE', { weekday: 'long' });
+  let text = `${prefix} ist ${dateStr}.`;
+  let sub = '';
+  if (events.length === 0) {
+    const phrases = [
+      'Ihr habt frei! 🎉 Genießt den Tag.',
+      'Keine Termine – Zeit für Spontanität!',
+      'Frei wie ein Vogel. Was steht an?',
+      'Heute ist entspannt. Kein Stress!'
+    ];
+    sub = phrases[d.getDate() % phrases.length];
+  } else if (events.length === 1) {
+    sub = 'Ihr habt heute 1 Termin.';
+  } else {
+    sub = `Ihr habt heute ${events.length} Termine.`;
+  }
+  document.getElementById('greeting').innerHTML = text + '<div class="sub">' + sub + '</div>';
+}
+
+function renderEvents() {
+  const el = document.getElementById('events');
+  const events = getEventsForDate(formatDate(state.selectedDate));
+  if (events.length === 0) {
+    el.innerHTML = '<p style="color:#888; text-align:center;">Keine Termine an diesem Tag.</p>';
+  } else {
+    el.innerHTML = events.map(e => `
+      <div class="event-item">
+        <div class="event-time">${e.allDay ? 'ganztägig' : (e.time || '')}</div>
+        <div class="event-title">${escapeHtml(e.title)}${e.note ? '<br><small>'+escapeHtml(e.note)+'</small>' : ''}</div>
+      </div>
+    `).join('');
+  }
+  el.innerHTML += `<button class="add-btn" id="addEventBtn">+ Termin hinzufügen</button>`;
+  document.getElementById('addEventBtn').onclick = () => openModal('eventModal');
+}
+
+function renderChecklists() {
+  const container = document.getElementById('checklists');
+  container.innerHTML = '';
+  const dateKey = formatDate(state.selectedDate);
+  if (!state.checks[dateKey]) state.checks[dateKey] = {};
+  const ordered = state.order.map(id => state.members.find(m => m.id === id)).filter(Boolean);
+  ordered.forEach(member => {
+    if (!state.checks[dateKey][member.id]) state.checks[dateKey][member.id] = {};
+    const paper = document.createElement('div');
+    paper.className = 'paper';
+    paper.draggable = true;
+    paper.dataset.id = member.id;
+    const avatar = member.photo
+      ? `<img class="avatar" src="${member.photo}" alt="${escapeHtml(member.name)}">`
+      : `<div class="avatar">${member.name.charAt(0).toUpperCase()}</div>`;
+    let tasksHtml = member.tasks.map(task => {
+      const checked = !!state.checks[dateKey][member.id][task.id];
+      return `<div class="task ${checked?'done':''}">
+        <input type="checkbox" data-mid="${member.id}" data-tid="${task.id}" ${checked?'checked':''}>
+        <span>${escapeHtml(task.text)}</span>
+      </div>`;
+    }).join('');
+    paper.innerHTML = `
+      <div class="paper-header">${avatar} ${escapeHtml(member.name)}</div>
+      ${tasksHtml}
+      <button class="add-task" data-mid="${member.id}">+ Aufgabe</button>
+    `;
+    container.appendChild(paper);
+  });
+  container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.onchange = () => {
+      const mid = cb.dataset.mid;
+      const tid = cb.dataset.tid;
+      if (!state.checks[dateKey][mid]) state.checks[dateKey][mid] = {};
+      state.checks[dateKey][mid][tid] = cb.checked;
+      cb.closest('.task').classList.toggle('done', cb.checked);
+      save();
+    };
+  });
+  container.querySelectorAll('.add-task').forEach(btn => {
+    btn.onclick = () => {
+      const mid = btn.dataset.mid;
+      const text = prompt('Neue Aufgabe:');
+      if (text && text.trim()) {
+        const member = state.members.find(m => m.id === mid);
+        member.tasks.push({ id: 't'+Date.now(), text: text.trim() });
+        save();
+        renderChecklists();
+      }
+    };
+  });
+  let dragged = null;
+  container.querySelectorAll('.paper').forEach(p => {
+    p.addEventListener('dragstart', e => { dragged = p; p.style.opacity = '0.5'; });
+    p.addEventListener('dragend', e => { p.style.opacity = '1'; dragged = null; });
+    p.addEventListener('dragover', e => e.preventDefault());
+    p.addEventListener('drop', e => {
+      e.preventDefault();
+      if (!dragged || dragged === p) return;
+      const ids = [...container.querySelectorAll('.paper')].map(x => x.dataset.id);
+      const from = ids.indexOf(dragged.dataset.id);
+      const to = ids.indexOf(p.dataset.id);
+      ids.splice(from, 1);
+      ids.splice(to, 0, dragged.dataset.id);
+      state.order = ids;
+      save();
+      renderChecklists();
+    });
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
+}
+
+function renderAll() {
+  renderCalendar();
+  renderGreeting();
+  renderEvents();
+  renderChecklists();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
+
+document.getElementById('todayBtn').onclick = () => selectDate(new Date());
+document.getElementById('datePickerBtn').onclick = () => {
+  document.getElementById('dateInput').value = formatDate(state.selectedDate);
+  openModal('dateModal');
+};
+document.getElementById('goToDate').onclick = () => {
+  const v = document.getElementById('dateInput').value;
+  if (v) selectDate(parseDate(v));
+  closeModals();
+};
+document.getElementById('settingsBtn').onclick = () => {
+  renderSettings();
+  openModal('settingsModal');
+};
+document.getElementById('saveEvent').onclick = () => {
+  const title = document.getElementById('evTitle').value.trim();
+  if (!title) return alert('Bitte Titel eingeben');
+  const time = document.getElementById('evTime').value;
+  const allDay = document.getElementById('evAllDay').checked;
+  const note = document.getElementById('evNote').value.trim();
+  state.localEvents.push({
+    id: 'e'+Date.now(),
+    title, time: allDay ? '' : time, allDay, note,
+    date: formatDate(state.selectedDate)
+  });
+  save();
+  document.getElementById('evTitle').value = '';
+  document.getElementById('evTime').value = '';
+  document.getElementById('evNote').value = '';
+  closeModals();
+  renderAll();
+};
+
+function renderSettings() {
+  const ml = document.getElementById('membersList');
+  ml.innerHTML = state.members.map(m => `
+    <div class="member-row">
+      ${m.photo ? `<img src="${m.photo}">` : `<div class="avatar-small" style="background:var(--soft);color:white;display:flex;align-items:center;justify-content:center;font-weight:bold;">${m.name[0]}</div>`}
+      <span style="flex:1">${escapeHtml(m.name)} (${m.tasks.length} Aufgaben)</span>
+      <button onclick="editMember('${m.id}')">Bearbeiten</button>
+      <button onclick="deleteMember('${m.id}')" style="color:red;">Löschen</button>
+    </div>
+  `).join('');
+  const fl = document.getElementById('feedsList');
+  fl.innerHTML = state.feeds.map((f,i) => `
+    <div class="feed-row">
+      <span style="flex:1">${escapeHtml(f.name || f.url)}</span>
+      <button onclick="removeFeed(${i})">Entfernen</button>
+    </div>
+  `).join('') || '<p style="color:#888;">Keine externen Kalender.</p>';
+}
+window.editMember = function(id) {
+  const m = state.members.find(x => x.id === id);
+  document.getElementById('memName').value = m.name;
+  document.getElementById('memPreview').innerHTML = m.photo ? `<img src="${m.photo}" style="width:60px;height:60px;border-radius:50%;">` : '';
+  window.currentEditId = id;
+  openModal('memberModal');
+};
+window.deleteMember = function(id) {
+  if (confirm('Wirklich löschen?')) {
+    state.members = state.members.filter(m => m.id !== id);
+    state.order = state.order.filter(i => i !== id);
+    save();
+    renderSettings();
+    renderChecklists();
+  }
+};
+window.removeFeed = function(i) {
+  state.feeds.splice(i,1);
+  save();
+  renderSettings();
+};
+document.getElementById('addMemberBtn').onclick = () => {
+  document.getElementById('memName').value = '';
+  document.getElementById('memPreview').innerHTML = '';
+  window.currentEditId = null;
+  openModal('memberModal');
+};
+document.getElementById('memPhoto').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('memPreview').innerHTML = `<img src="${reader.result}" style="width:60px;height:60px;border-radius:50%;">`;
+    window.tempPhoto = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+document.getElementById('saveMember').onclick = () => {
+  const name = document.getElementById('memName').value.trim();
+  if (!name) return;
+  if (window.currentEditId) {
+    const m = state.members.find(x => x.id === window.currentEditId);
+    m.name = name;
+    if (window.tempPhoto) m.photo = window.tempPhoto;
+  } else {
+    const id = 'm'+Date.now();
+    state.members.push({ id, name, photo: window.tempPhoto || null, tasks: [] });
+    state.order.push(id);
+  }
+  window.tempPhoto = null;
+  save();
+  closeModals();
+  renderSettings();
+  renderChecklists();
+};
+document.getElementById('addFeedBtn').onclick = () => {
+  const url = document.getElementById('newFeedUrl').value.trim();
+  const name = document.getElementById('newFeedName').value.trim();
+  if (!url) return;
+  state.feeds.push({ url, name });
+  save();
+  document.getElementById('newFeedUrl').value = '';
+  document.getElementById('newFeedName').value = '';
+  renderSettings();
+  fetchExternal();
+};
+
+async function fetchExternal() {
+  console.log('Feeds:', state.feeds);
+}
+
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
+document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if (e.target === m) closeModals(); });
+
+load();
+renderAll();
+
+window.selectDate = selectDate;
+</script>
+</body>
+</html>
