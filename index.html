@@ -1,4 +1,4 @@
-<!-- photo crop + sizing -->
+<!-- fixed crop preview -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -293,6 +293,25 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 }
 .crop-controls label { display: block; margin: 4px 0 2px; }
 .crop-controls input[type=range] { width: 100%; }
+.crop-preview {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  overflow: hidden;
+  margin: 0 auto;
+  border: 2px solid #ddd;
+  position: relative;
+  background: #eee;
+}
+.crop-preview img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 100%;
+  min-height: 100%;
+  object-fit: cover;
+}
 @media (max-width: 700px) {
   .day-card { min-width: 90px; }
   .checklists { grid-template-columns: 1fr; }
@@ -624,9 +643,14 @@ function renderChecklists() {
     paper.style.backgroundColor = member.color || '#fff59d';
     paper.draggable = true;
     paper.dataset.id = member.id;
-    const avatar = member.photo
-      ? `<img class="avatar" src="${member.photo}" alt="${escapeHtml(member.name)}" style="object-position: ${member.photoPos || 'center center'}; object-fit: cover;">`
-      : `<div class="avatar">${member.name.charAt(0).toUpperCase()}</div>`;
+    let avatar;
+    if (member.photo) {
+      const pos = member.photoPos || '50% 50%';
+      const zoom = member.photoZoom || 1;
+      avatar = `<div class="avatar" style="background-image:url(${member.photo}); background-size: ${zoom*100}%; background-position: ${pos}; background-repeat: no-repeat;"></div>`;
+    } else {
+      avatar = `<div class="avatar">${member.name.charAt(0).toUpperCase()}</div>`;
+    }
     let tasksHtml = member.tasks.map(task => {
       const checked = !!state.checks[dateKey][member.id][task.id];
       return `<div class="task ${checked?'done':''}">
@@ -753,14 +777,24 @@ function renderSettings() {
     </div>
   `).join('');
   const ml = document.getElementById('membersList');
-  ml.innerHTML = state.members.map(m => `
-    <div class="member-row">
-      ${m.photo ? `<img src="${m.photo}" style="object-position: ${m.photoPos || 'center'};">` : `<div class="avatar-small" style="background:var(--soft);color:white;display:flex;align-items:center;justify-content:center;font-weight:bold;">${m.name[0]}</div>`}
-      <span style="flex:1">${escapeHtml(m.name)} (${m.tasks.length} Aufgaben)</span>
-      <button onclick="editMember('${m.id}')">Bearbeiten</button>
-      <button onclick="deleteMember('${m.id}')" style="color:red;">Löschen</button>
-    </div>
-  `).join('');
+  ml.innerHTML = state.members.map(m => {
+    let av;
+    if (m.photo) {
+      const pos = m.photoPos || '50% 50%';
+      const zoom = m.photoZoom || 1;
+      av = `<div class="avatar-small" style="background-image:url(${m.photo}); background-size:${zoom*100}%; background-position:${pos}; background-repeat:no-repeat;"></div>`;
+    } else {
+      av = `<div class="avatar-small" style="background:var(--soft);color:white;display:flex;align-items:center;justify-content:center;font-weight:bold;">${m.name[0]}</div>`;
+    }
+    return `
+      <div class="member-row">
+        ${av}
+        <span style="flex:1">${escapeHtml(m.name)} (${m.tasks.length} Aufgaben)</span>
+        <button onclick="editMember('${m.id}')">Bearbeiten</button>
+        <button onclick="deleteMember('${m.id}')" style="color:red;">Löschen</button>
+      </div>
+    `;
+  }).join('');
   const fl = document.getElementById('feedsList');
   fl.innerHTML = state.feeds.map((f,i) => `
     <div class="feed-row">
@@ -771,15 +805,18 @@ function renderSettings() {
 }
 
 function updateCropPreview() {
-  const preview = document.getElementById('memPreview');
-  const img = preview.querySelector('img');
-  if (!img || !window.tempPhoto) return;
+  const container = document.querySelector('#memPreview .crop-preview');
+  if (!container || !window.tempPhoto) return;
+  const img = container.querySelector('img');
+  if (!img) return;
   const x = document.getElementById('cropX').value;
   const y = document.getElementById('cropY').value;
-  const zoom = document.getElementById('cropZoom').value;
+  const zoom = parseFloat(document.getElementById('cropZoom').value);
   img.style.objectPosition = x + '% ' + y + '%';
-  img.style.transform = 'scale(' + zoom + ')';
-  img.style.objectFit = 'cover';
+  img.style.width = (zoom * 100) + '%';
+  img.style.height = 'auto';
+  img.style.minWidth = (zoom * 100) + '%';
+  img.style.minHeight = (zoom * 100) + '%';
 }
 
 window.editMember = function(id) {
@@ -788,13 +825,14 @@ window.editMember = function(id) {
   const preview = document.getElementById('memPreview');
   const controls = document.getElementById('cropControls');
   if (m.photo) {
-    preview.innerHTML = `<img src="${m.photo}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;object-position:${m.photoPos || '50% 50%'};">`;
+    preview.innerHTML = `<div class="crop-preview"><img src="${m.photo}" alt=""></div>`;
     controls.style.display = 'block';
     const pos = (m.photoPos || '50% 50%').split(' ');
     document.getElementById('cropX').value = parseInt(pos[0]) || 50;
     document.getElementById('cropY').value = parseInt(pos[1]) || 50;
-    document.getElementById('cropZoom').value = 1;
+    document.getElementById('cropZoom').value = m.photoZoom || 1;
     window.tempPhoto = m.photo;
+    updateCropPreview();
   } else {
     preview.innerHTML = '';
     controls.style.display = 'none';
@@ -866,7 +904,7 @@ document.getElementById('memPhoto').onchange = e => {
   const reader = new FileReader();
   reader.onload = () => {
     window.tempPhoto = reader.result;
-    document.getElementById('memPreview').innerHTML = `<img src="${reader.result}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;">`;
+    document.getElementById('memPreview').innerHTML = `<div class="crop-preview"><img src="${reader.result}" alt=""></div>`;
     document.getElementById('cropControls').style.display = 'block';
     document.getElementById('cropX').value = 50;
     document.getElementById('cropY').value = 50;
@@ -891,10 +929,12 @@ document.getElementById('saveMember').onclick = () => {
   if (!name) return;
   const color = window.selectedColor || '#fff59d';
   let photoPos = null;
+  let photoZoom = 1;
   if (window.tempPhoto) {
     const x = document.getElementById('cropX').value;
     const y = document.getElementById('cropY').value;
     photoPos = x + '% ' + y + '%';
+    photoZoom = parseFloat(document.getElementById('cropZoom').value) || 1;
   }
   if (window.currentEditId) {
     const m = state.members.find(x => x.id === window.currentEditId);
@@ -902,9 +942,10 @@ document.getElementById('saveMember').onclick = () => {
     m.color = color;
     m.photo = window.tempPhoto || null;
     m.photoPos = photoPos;
+    m.photoZoom = photoZoom;
   } else {
     const id = 'm'+Date.now();
-    state.members.push({ id, name, photo: window.tempPhoto || null, photoPos, tasks: [], color });
+    state.members.push({ id, name, photo: window.tempPhoto || null, photoPos, photoZoom, tasks: [], color });
     state.order.push(id);
   }
   window.tempPhoto = null;
