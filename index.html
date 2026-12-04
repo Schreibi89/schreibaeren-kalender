@@ -1,4 +1,4 @@
-<!-- simplified crop -->
+<!-- save button fix -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -732,7 +732,9 @@ function renderAll() {
 }
 
 function openModal(id) { document.getElementById(id).classList.add('open'); }
-function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
+function closeModals() { 
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); 
+}
 
 document.getElementById('todayBtn').onclick = () => selectDate(new Date());
 document.getElementById('datePickerBtn').onclick = () => {
@@ -922,9 +924,11 @@ document.getElementById('clearPhoto').onclick = () => {
   document.getElementById('memPhoto').value = '';
 };
 
-document.getElementById('saveMember').onclick = function() {
+// Reliable save handler
+document.getElementById('saveMember').onclick = function(e) {
+  e.preventDefault();
   const name = document.getElementById('memName').value.trim();
-  if (!name) return alert('Bitte einen Namen eingeben');
+  if (!name) { alert('Bitte einen Namen eingeben'); return; }
   const color = window.selectedColor || '#fff59d';
   let photoPos = null;
   let photoZoom = 1;
