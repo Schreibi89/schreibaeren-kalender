@@ -1,4 +1,4 @@
-<!-- pointer drag -->
+<!-- font size tweak -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -128,13 +128,14 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 .event-item {
   display: flex;
   gap: 12px;
-  padding: 8px 0;
+  padding: 6px 0;
   border-bottom: 1px solid #eee;
   align-items: center;
+  font-size: 0.85rem;
 }
 .event-item:last-child { border: none; }
-.event-time { font-weight: 600; min-width: 70px; color: var(--accent2); }
-.event-title { flex: 1; }
+.event-time { font-weight: 600; min-width: 70px; color: var(--accent2); font-size: 0.85rem; }
+.event-title { flex: 1; font-size: 0.9rem; }
 .add-btn { margin-top: 8px; width: 100%; }
 .checklists-title {
   font-size: 1.2rem;
@@ -175,7 +176,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   gap: 10px;
   margin-bottom: 12px;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
 }
 .avatar {
   width: 40px;
@@ -210,17 +211,17 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 0;
-  font-size: 1rem;
+  padding: 5px 0;
+  font-size: 1.08rem;
 }
-.task input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--soft); }
+.task input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--soft); }
 .task.done span { text-decoration: line-through; color: #999; }
 .task-delete {
   margin-left: auto;
   background: transparent;
   border: none;
   color: #c0392b;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   padding: 0 4px;
   cursor: pointer;
 }
@@ -231,7 +232,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   color: #555;
   width: 100%;
   padding: 6px;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 .modal {
   position: fixed;
@@ -725,20 +726,13 @@ function renderChecklists() {
 
   // Pointer-based drag (iPad friendly)
   let dragged = null;
-  let startX = 0, startY = 0;
   container.querySelectorAll('.drag-pin').forEach(pin => {
     pin.addEventListener('pointerdown', function(e) {
       e.preventDefault();
       dragged = pin.closest('.postit');
       if (!dragged) return;
       dragged.classList.add('dragging');
-      startX = e.clientX;
-      startY = e.clientY;
       pin.setPointerCapture(e.pointerId);
-    });
-    pin.addEventListener('pointermove', function(e) {
-      if (!dragged) return;
-      // visual feedback only – reorder happens on up
     });
     pin.addEventListener('pointerup', function(e) {
       if (!dragged) return;
