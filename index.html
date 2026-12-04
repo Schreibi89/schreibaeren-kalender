@@ -1,4 +1,4 @@
-<!-- save button fix -->
+<!-- photo compression -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -492,15 +492,19 @@ function load() {
 }
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({
-    members: state.members,
-    localEvents: state.localEvents,
-    feeds: state.feeds,
-    checks: state.checks,
-    order: state.order,
-    codes: state.codes,
-    authenticated: state.authenticated
-  }));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      members: state.members,
+      localEvents: state.localEvents,
+      feeds: state.feeds,
+      checks: state.checks,
+      order: state.order,
+      codes: state.codes,
+      authenticated: state.authenticated
+    }));
+  } catch(e) {
+    alert('Speichern fehlgeschlagen (vermutlich zu große Bilder). Bitte kleinere Fotos verwenden.');
+  }
 }
 
 function formatDate(d) {
@@ -816,6 +820,28 @@ function updateCropPreview() {
   img.style.transformOrigin = x + '% ' + y + '%';
 }
 
+function compressImage(dataUrl, maxSize = 400, quality = 0.7) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = img.width;
+      let h = img.height;
+      if (w > h) {
+        if (w > maxSize) { h *= maxSize / w; w = maxSize; }
+      } else {
+        if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+      }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.src = dataUrl;
+  });
+}
+
 window.editMember = function(id) {
   const m = state.members.find(x => x.id === id);
   document.getElementById('memName').value = m.name;
@@ -900,9 +926,10 @@ document.getElementById('memPhoto').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => {
-    window.tempPhoto = reader.result;
-    document.getElementById('memPreview').innerHTML = `<div class="crop-preview"><img src="${reader.result}" alt=""></div>`;
+  reader.onload = async () => {
+    const compressed = await compressImage(reader.result);
+    window.tempPhoto = compressed;
+    document.getElementById('memPreview').innerHTML = `<div class="crop-preview"><img src="${compressed}" alt=""></div>`;
     document.getElementById('cropControls').style.display = 'block';
     document.getElementById('cropX').value = 50;
     document.getElementById('cropY').value = 50;
@@ -924,7 +951,6 @@ document.getElementById('clearPhoto').onclick = () => {
   document.getElementById('memPhoto').value = '';
 };
 
-// Reliable save handler
 document.getElementById('saveMember').onclick = function(e) {
   e.preventDefault();
   const name = document.getElementById('memName').value.trim();
