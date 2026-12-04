@@ -8,7 +8,8 @@
 :root {
   --bg: #f7f3ee;
   --card: #ffffff;
-  --paper: #fff9f0;
+  --postit: #fff59d;
+  --postit2: #ffecb3;
   --ink: #2c3e50;
   --accent: #e07a5f;
   --accent2: #3d5a80;
@@ -51,6 +52,7 @@ button {
 button:active { transform: scale(0.97); }
 button.primary { background: var(--accent); color: white; }
 button.icon { padding: 10px; font-size: 1.2rem; }
+button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 0.8rem; }
 .controls {
   display: flex;
   gap: 10px;
@@ -105,11 +107,15 @@ button.icon { padding: 10px; font-size: 1.2rem; }
 .greeting {
   text-align: center;
   margin: 16px 0 12px;
-  font-size: 1.15rem;
   line-height: 1.4;
   font-weight: 500;
 }
-.greeting .sub { color: #666; font-size: 1rem; margin-top: 4px; }
+.greeting .main {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--accent2);
+}
+.greeting .sub { color: #666; font-size: 1.05rem; margin-top: 6px; }
 .events {
   background: var(--card);
   border-radius: var(--radius);
@@ -126,7 +132,7 @@ button.icon { padding: 10px; font-size: 1.2rem; }
   align-items: center;
 }
 .event-item:last-child { border: none; }
-.event-time { font-weight: 600; min-width: 60px; color: var(--accent2); }
+.event-time { font-weight: 600; min-width: 70px; color: var(--accent2); }
 .event-title { flex: 1; }
 .add-btn { margin-top: 8px; width: 100%; }
 .checklists-title {
@@ -137,27 +143,25 @@ button.icon { padding: 10px; font-size: 1.2rem; }
 .checklists {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 20px;
+  gap: 24px;
   margin-top: 8px;
 }
-.paper {
-  background: var(--paper);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 27px,
-    #e8e0d5 28px
-  );
-  border-radius: 8px;
-  padding: 16px 16px 20px;
-  box-shadow: 2px 4px 12px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(0,0,0,0.05);
+.postit {
+  background: var(--postit);
+  border-radius: 2px;
+  padding: 16px 14px 20px;
+  box-shadow: 4px 6px 12px rgba(0,0,0,0.18);
   position: relative;
-  transform: rotate(-0.5deg);
+  transform: rotate(-1deg);
   cursor: grab;
 }
-.paper:nth-child(even) { transform: rotate(0.6deg); }
-.paper:active { cursor: grabbing; }
-.paper-header {
+.postit:nth-child(even) { 
+  background: var(--postit2);
+  transform: rotate(1.2deg); 
+}
+.postit:nth-child(3n) { transform: rotate(-0.4deg); }
+.postit:active { cursor: grabbing; }
+.postit-header {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -189,11 +193,20 @@ button.icon { padding: 10px; font-size: 1.2rem; }
 }
 .task input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--soft); }
 .task.done span { text-decoration: line-through; color: #999; }
+.task-delete {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: #c0392b;
+  font-size: 1.1rem;
+  padding: 0 4px;
+  cursor: pointer;
+}
 .add-task {
   margin-top: 10px;
   background: transparent;
-  border: 1px dashed #ccc;
-  color: #666;
+  border: 1px dashed #aaa;
+  color: #555;
   width: 100%;
   padding: 6px;
   font-size: 0.9rem;
@@ -229,7 +242,7 @@ button.icon { padding: 10px; font-size: 1.2rem; }
   border-radius: 10px;
   font-size: 1rem;
 }
-.member-row, .feed-row {
+.member-row, .feed-row, .code-row {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -240,14 +253,58 @@ button.icon { padding: 10px; font-size: 1.2rem; }
 }
 .member-row img, .avatar-small { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
 .close-modal { float: right; background: none; font-size: 1.4rem; padding: 0 8px; }
+#pinOverlay {
+  position: fixed;
+  inset: 0;
+  background: #f7f3ee;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+#pinOverlay h2 { margin-bottom: 12px; color: var(--accent2); }
+#pinOverlay p { margin-bottom: 24px; font-size: 1.1rem; }
+.pin-inputs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.pin-inputs input {
+  width: 56px;
+  height: 64px;
+  font-size: 2rem;
+  text-align: center;
+  border: 2px solid #ddd;
+  border-radius: 12px;
+  background: white;
+}
+.pin-inputs input:focus { border-color: var(--accent); outline: none; }
+#pinError { color: #e74c3c; margin-top: 8px; min-height: 1.2em; }
 @media (max-width: 700px) {
   .day-card { min-width: 90px; }
   h1 { font-size: 1.4rem; }
   .checklists { grid-template-columns: 1fr; }
+  .greeting .main { font-size: 1.3rem; }
 }
 </style>
 </head>
 <body>
+<div id="pinOverlay">
+  <h2>Schreibären-Kalender</h2>
+  <p>Liebes Familienmitglied der Schreibären,<br>bitte gib hier deinen Code ein.</p>
+  <div class="pin-inputs">
+    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="pin-digit">
+    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="pin-digit">
+    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="pin-digit">
+    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="pin-digit">
+  </div>
+  <div id="pinError"></div>
+</div>
+
+<div id="app" style="display:none;">
 <header>
   <h1>Schreibären-Kalender</h1>
   <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
@@ -269,6 +326,7 @@ button.icon { padding: 10px; font-size: 1.2rem; }
 
 <h2 class="checklists-title">Tägliche Checklisten</h2>
 <div class="checklists" id="checklists"></div>
+</div>
 
 <!-- Date Picker Modal -->
 <div class="modal" id="dateModal">
@@ -298,6 +356,13 @@ button.icon { padding: 10px; font-size: 1.2rem; }
   <div class="modal-content">
     <button class="close-modal" data-close>&times;</button>
     <h2>Einstellungen</h2>
+    <h3 style="margin:16px 0 8px;">Zugangscodes</h3>
+    <div id="codesList"></div>
+    <div class="form-group" style="margin-top:8px;">
+      <input type="text" id="newCode" placeholder="Neuer 4-stelliger Code" maxlength="4" inputmode="numeric">
+      <button id="addCodeBtn" style="margin-top:6px; width:100%;">Code hinzufügen</button>
+    </div>
+    <hr style="margin:20px 0; border:none; border-top:1px solid #eee;">
     <h3 style="margin:16px 0 8px;">Familienmitglieder</h3>
     <div id="membersList"></div>
     <button id="addMemberBtn" style="margin-top:8px;">+ Mitglied hinzufügen</button>
@@ -326,7 +391,7 @@ button.icon { padding: 10px; font-size: 1.2rem; }
 </div>
 
 <script>
-const STORAGE_KEY = 'schreibaeren-kalender-v1';
+const STORAGE_KEY = 'schreibaeren-kalender-v2';
 
 let state = {
   selectedDate: new Date(),
@@ -334,7 +399,9 @@ let state = {
   localEvents: [],
   feeds: [],
   checks: {},
-  order: []
+  order: [],
+  codes: ['0111'],
+  authenticated: false
 };
 
 function load() {
@@ -347,6 +414,8 @@ function load() {
       state.feeds = data.feeds || [];
       state.checks = data.checks || {};
       state.order = data.order || [];
+      state.codes = data.codes || ['0111'];
+      state.authenticated = !!data.authenticated;
     }
   } catch(e) {}
   if (state.members.length === 0) {
@@ -374,6 +443,7 @@ function load() {
     save();
   }
   if (!state.order.length) state.order = state.members.map(m => m.id);
+  if (!state.codes.includes('0111')) state.codes.unshift('0111');
 }
 
 function save() {
@@ -382,7 +452,9 @@ function save() {
     localEvents: state.localEvents,
     feeds: state.feeds,
     checks: state.checks,
-    order: state.order
+    order: state.order,
+    codes: state.codes,
+    authenticated: state.authenticated
   }));
 }
 
@@ -406,24 +478,33 @@ function sameDay(a, b) {
 
 function getEventsForDate(dateStr) {
   const local = state.localEvents.filter(e => e.date === dateStr);
-  return local.sort((a,b) => (a.time||'99') .localeCompare(b.time||'99'));
+  return local.sort((a,b) => (a.time||'99').localeCompare(b.time||'99'));
+}
+
+let dayRangeStart = null;
+function ensureDayRange() {
+  if (!dayRangeStart) {
+    dayRangeStart = new Date(state.selectedDate);
+    dayRangeStart.setDate(dayRangeStart.getDate() - 30);
+  }
 }
 
 function renderCalendar() {
+  ensureDayRange();
   const strip = document.getElementById('dayStrip');
   strip.innerHTML = '';
-  const center = new Date(state.selectedDate);
-  const start = new Date(center);
-  start.setDate(start.getDate() - 7);
-  for (let i = 0; i < 15; i++) {
+  const start = new Date(dayRangeStart);
+  const days = 90;
+  for (let i = 0; i < days; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     const card = document.createElement('div');
     card.className = 'day-card';
+    card.dataset.date = formatDate(d);
     if (sameDay(d, new Date())) card.classList.add('today');
     if (sameDay(d, state.selectedDate)) card.classList.add('selected');
     const events = getEventsForDate(formatDate(d));
-    const mini = events.slice(0,2).map(e => e.title).join('<br>') || '';
+    const mini = events.slice(0,2).map(e => escapeHtml(e.title)).join('<br>') || '';
     card.innerHTML = `
       <div class="wd">${d.toLocaleDateString('de-DE', {weekday:'short'})}</div>
       <div class="date">${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}.</div>
@@ -432,32 +513,41 @@ function renderCalendar() {
     card.onclick = () => selectDate(d);
     strip.appendChild(card);
   }
+  document.getElementById('kwDisplay').textContent = 'KW ' + getKW(state.selectedDate);
+
   setTimeout(() => {
     const sel = strip.querySelector('.selected');
-    if (sel) sel.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
-  }, 50);
-  document.getElementById('kwDisplay').textContent = 'KW ' + getKW(state.selectedDate);
+    if (sel) {
+      sel.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+    }
+  }, 30);
 }
 
 function selectDate(d) {
   state.selectedDate = new Date(d);
+  const rangeEnd = new Date(dayRangeStart);
+  rangeEnd.setDate(rangeEnd.getDate() + 90);
+  if (d < dayRangeStart) {
+    dayRangeStart = new Date(d);
+    dayRangeStart.setDate(dayRangeStart.getDate() - 30);
+  }
   renderAll();
 }
 
 function renderGreeting() {
   const d = state.selectedDate;
   const events = getEventsForDate(formatDate(d));
-  const dateStr = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  const today = sameDay(d, new Date());
-  const prefix = today ? 'Heute' : d.toLocaleDateString('de-DE', { weekday: 'long' });
-  let text = `${prefix} ist ${dateStr}.`;
+  const isToday = sameDay(d, new Date());
+  const dateFull = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  let main = isToday ? `Heute ist ${dateFull}` : dateFull;
   let sub = '';
   if (events.length === 0) {
     const phrases = [
       'Ihr habt frei! 🎉 Genießt den Tag.',
       'Keine Termine – Zeit für Spontanität!',
       'Frei wie ein Vogel. Was steht an?',
-      'Heute ist entspannt. Kein Stress!'
+      'Heute ist entspannt. Kein Stress!',
+      'Nichts anstehend – der Tag gehört euch!'
     ];
     sub = phrases[d.getDate() % phrases.length];
   } else if (events.length === 1) {
@@ -465,7 +555,7 @@ function renderGreeting() {
   } else {
     sub = `Ihr habt heute ${events.length} Termine.`;
   }
-  document.getElementById('greeting').innerHTML = text + '<div class="sub">' + sub + '</div>';
+  document.getElementById('greeting').innerHTML = `<div class="main">${main}</div><div class="sub">${sub}</div>`;
 }
 
 function renderEvents() {
@@ -478,11 +568,20 @@ function renderEvents() {
       <div class="event-item">
         <div class="event-time">${e.allDay ? 'ganztägig' : (e.time || '')}</div>
         <div class="event-title">${escapeHtml(e.title)}${e.note ? '<br><small>'+escapeHtml(e.note)+'</small>' : ''}</div>
+        <button class="danger" onclick="deleteEvent('${e.id}')">✕</button>
       </div>
     `).join('');
   }
   el.innerHTML += `<button class="add-btn" id="addEventBtn">+ Termin hinzufügen</button>`;
   document.getElementById('addEventBtn').onclick = () => openModal('eventModal');
+}
+
+function deleteEvent(id) {
+  if (confirm('Termin wirklich löschen?')) {
+    state.localEvents = state.localEvents.filter(e => e.id !== id);
+    save();
+    renderAll();
+  }
 }
 
 function renderChecklists() {
@@ -494,7 +593,7 @@ function renderChecklists() {
   ordered.forEach(member => {
     if (!state.checks[dateKey][member.id]) state.checks[dateKey][member.id] = {};
     const paper = document.createElement('div');
-    paper.className = 'paper';
+    paper.className = 'postit';
     paper.draggable = true;
     paper.dataset.id = member.id;
     const avatar = member.photo
@@ -505,10 +604,11 @@ function renderChecklists() {
       return `<div class="task ${checked?'done':''}">
         <input type="checkbox" data-mid="${member.id}" data-tid="${task.id}" ${checked?'checked':''}>
         <span>${escapeHtml(task.text)}</span>
+        <button class="task-delete" data-mid="${member.id}" data-tid="${task.id}">✕</button>
       </div>`;
     }).join('');
     paper.innerHTML = `
-      <div class="paper-header">${avatar} ${escapeHtml(member.name)}</div>
+      <div class="postit-header">${avatar} ${escapeHtml(member.name)}</div>
       ${tasksHtml}
       <button class="add-task" data-mid="${member.id}">+ Aufgabe</button>
     `;
@@ -524,6 +624,19 @@ function renderChecklists() {
       save();
     };
   });
+  container.querySelectorAll('.task-delete').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const mid = btn.dataset.mid;
+      const tid = btn.dataset.tid;
+      if (confirm('Aufgabe wirklich löschen?')) {
+        const member = state.members.find(m => m.id === mid);
+        member.tasks = member.tasks.filter(t => t.id !== tid);
+        save();
+        renderChecklists();
+      }
+    };
+  });
   container.querySelectorAll('.add-task').forEach(btn => {
     btn.onclick = () => {
       const mid = btn.dataset.mid;
@@ -537,14 +650,14 @@ function renderChecklists() {
     };
   });
   let dragged = null;
-  container.querySelectorAll('.paper').forEach(p => {
+  container.querySelectorAll('.postit').forEach(p => {
     p.addEventListener('dragstart', e => { dragged = p; p.style.opacity = '0.5'; });
     p.addEventListener('dragend', e => { p.style.opacity = '1'; dragged = null; });
     p.addEventListener('dragover', e => e.preventDefault());
     p.addEventListener('drop', e => {
       e.preventDefault();
       if (!dragged || dragged === p) return;
-      const ids = [...container.querySelectorAll('.paper')].map(x => x.dataset.id);
+      const ids = [...container.querySelectorAll('.postit')].map(x => x.dataset.id);
       const from = ids.indexOf(dragged.dataset.id);
       const to = ids.indexOf(p.dataset.id);
       ids.splice(from, 1);
@@ -604,6 +717,13 @@ document.getElementById('saveEvent').onclick = () => {
 };
 
 function renderSettings() {
+  const cl = document.getElementById('codesList');
+  cl.innerHTML = state.codes.map((c, i) => `
+    <div class="code-row">
+      <span style="flex:1; font-family:monospace; letter-spacing:2px;">${c}</span>
+      ${c !== '0111' ? `<button class="danger" onclick="removeCode(${i})">Entfernen</button>` : '<span style="color:#888;font-size:0.85rem;">Standard</span>'}
+    </div>
+  `).join('');
   const ml = document.getElementById('membersList');
   ml.innerHTML = state.members.map(m => `
     <div class="member-row">
@@ -640,6 +760,21 @@ window.deleteMember = function(id) {
 window.removeFeed = function(i) {
   state.feeds.splice(i,1);
   save();
+  renderSettings();
+};
+window.removeCode = function(i) {
+  if (state.codes[i] === '0111') return;
+  state.codes.splice(i,1);
+  save();
+  renderSettings();
+};
+document.getElementById('addCodeBtn').onclick = () => {
+  const code = document.getElementById('newCode').value.trim();
+  if (!/^\d{4}$/.test(code)) return alert('Bitte genau 4 Ziffern eingeben');
+  if (state.codes.includes(code)) return alert('Code existiert bereits');
+  state.codes.push(code);
+  save();
+  document.getElementById('newCode').value = '';
   renderSettings();
 };
 document.getElementById('addMemberBtn').onclick = () => {
@@ -685,20 +820,52 @@ document.getElementById('addFeedBtn').onclick = () => {
   document.getElementById('newFeedUrl').value = '';
   document.getElementById('newFeedName').value = '';
   renderSettings();
-  fetchExternal();
 };
-
-async function fetchExternal() {
-  console.log('Feeds:', state.feeds);
-}
 
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
 document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if (e.target === m) closeModals(); });
 
+function setupPin() {
+  const digits = document.querySelectorAll('.pin-digit');
+  digits.forEach((input, idx) => {
+    input.addEventListener('input', () => {
+      if (input.value.length === 1 && idx < 3) digits[idx+1].focus();
+      checkPin();
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !input.value && idx > 0) digits[idx-1].focus();
+    });
+  });
+  digits[0].focus();
+}
+function checkPin() {
+  const digits = [...document.querySelectorAll('.pin-digit')].map(i => i.value).join('');
+  if (digits.length === 4) {
+    if (state.codes.includes(digits)) {
+      state.authenticated = true;
+      save();
+      document.getElementById('pinOverlay').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      renderAll();
+    } else {
+      document.getElementById('pinError').textContent = 'Falscher Code';
+      document.querySelectorAll('.pin-digit').forEach(i => i.value = '');
+      document.querySelector('.pin-digit').focus();
+    }
+  }
+}
+
 load();
-renderAll();
+if (state.authenticated) {
+  document.getElementById('pinOverlay').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  renderAll();
+} else {
+  setupPin();
+}
 
 window.selectDate = selectDate;
+window.deleteEvent = deleteEvent;
 </script>
 </body>
 </html>
