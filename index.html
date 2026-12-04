@@ -1,4 +1,4 @@
-<!-- simple pin + reliable drag -->
+<!-- pointer drag -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -158,11 +158,17 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
     linear-gradient(45deg, rgba(0,0,0,0.03) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.03) 75%),
     linear-gradient(rgba(255,255,255,0.1), rgba(0,0,0,0.02));
   background-size: 100% 100%, 8px 8px, 100% 100%;
+  touch-action: none;
 }
 .postit:nth-child(even) { 
   transform: rotate(1.2deg); 
 }
 .postit:nth-child(3n) { transform: rotate(-0.4deg); }
+.postit.dragging {
+  opacity: 0.7;
+  z-index: 10;
+  box-shadow: 6px 8px 16px rgba(0,0,0,0.25);
+}
 .postit-header {
   display: flex;
   align-items: center;
@@ -197,6 +203,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   line-height: 1;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: none;
 }
 .drag-pin:active { cursor: grabbing; }
 .task {
@@ -716,45 +723,46 @@ function renderChecklists() {
     };
   });
 
-  // Reliable drag via pin (works on iPad)
+  // Pointer-based drag (iPad friendly)
   let dragged = null;
-  container.querySelectorAll('.postit').forEach(p => {
-    const pin = p.querySelector('.drag-pin');
-    if (!pin) return;
-
-    pin.setAttribute('draggable', 'true');
-
-    pin.addEventListener('dragstart', function(e) {
-      dragged = p;
-      p.style.opacity = '0.55';
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', p.dataset.id);
-      // for iPad
-      e.dataTransfer.setDragImage(p, 20, 20);
+  let startX = 0, startY = 0;
+  container.querySelectorAll('.drag-pin').forEach(pin => {
+    pin.addEventListener('pointerdown', function(e) {
+      e.preventDefault();
+      dragged = pin.closest('.postit');
+      if (!dragged) return;
+      dragged.classList.add('dragging');
+      startX = e.clientX;
+      startY = e.clientY;
+      pin.setPointerCapture(e.pointerId);
     });
-
-    pin.addEventListener('dragend', function() {
-      p.style.opacity = '1';
+    pin.addEventListener('pointermove', function(e) {
+      if (!dragged) return;
+      // visual feedback only – reorder happens on up
+    });
+    pin.addEventListener('pointerup', function(e) {
+      if (!dragged) return;
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const targetPostit = target ? target.closest('.postit') : null;
+      if (targetPostit && targetPostit !== dragged) {
+        const ids = Array.from(container.querySelectorAll('.postit')).map(x => x.dataset.id);
+        const from = ids.indexOf(dragged.dataset.id);
+        const to = ids.indexOf(targetPostit.dataset.id);
+        if (from !== -1 && to !== -1) {
+          const moved = ids.splice(from, 1)[0];
+          ids.splice(to, 0, moved);
+          state.order = ids;
+          save();
+          renderChecklists();
+          return;
+        }
+      }
+      dragged.classList.remove('dragging');
       dragged = null;
     });
-
-    p.addEventListener('dragover', function(e) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-    });
-
-    p.addEventListener('drop', function(e) {
-      e.preventDefault();
-      if (!dragged || dragged === p) return;
-      const ids = Array.from(container.querySelectorAll('.postit')).map(x => x.dataset.id);
-      const from = ids.indexOf(dragged.dataset.id);
-      const to = ids.indexOf(p.dataset.id);
-      if (from === -1 || to === -1) return;
-      const moved = ids.splice(from, 1)[0];
-      ids.splice(to, 0, moved);
-      state.order = ids;
-      save();
-      renderChecklists();
+    pin.addEventListener('pointercancel', function() {
+      if (dragged) dragged.classList.remove('dragging');
+      dragged = null;
     });
   });
 }
