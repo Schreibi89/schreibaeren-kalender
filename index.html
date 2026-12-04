@@ -1,4 +1,4 @@
-<!-- working text header -->
+<!-- logo version -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -33,6 +33,12 @@ header {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
+}
+.logo {
+  height: 72px;
+  max-width: 75%;
+  object-fit: contain;
+  object-position: left center;
 }
 button {
   background: var(--card);
@@ -280,6 +286,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   .day-card { min-width: 90px; }
   .checklists { grid-template-columns: 1fr; }
   .greeting .main { font-size: 1.5rem; }
+  .logo { height: 56px; }
 }
 </style>
 </head>
@@ -298,7 +305,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 
 <div id="app" style="display:none;">
 <header>
-  <h1 style="font-size:1.4rem; margin:0; color:var(--accent2);">SchreiBären Alltagshelfer</h1>
+  <img class="logo" src="IMG_0005.jpeg" alt="SchreiBären Alltagshelfer">
   <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
 </header>
 
