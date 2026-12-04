@@ -1,4 +1,4 @@
-<!-- vertical crop + save fix -->
+<!-- clear photo on new member -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -877,6 +877,7 @@ document.getElementById('addMemberBtn').onclick = () => {
   document.getElementById('memName').value = '';
   document.getElementById('memPreview').innerHTML = '';
   document.getElementById('cropControls').style.display = 'none';
+  document.getElementById('memPhoto').value = '';
   window.currentEditId = null;
   window.tempPhoto = null;
   window.selectedColor = '#fff59d';
@@ -919,6 +920,7 @@ document.getElementById('clearPhoto').onclick = () => {
   window.tempPhoto = null;
   document.getElementById('memPreview').innerHTML = '';
   document.getElementById('cropControls').style.display = 'none';
+  document.getElementById('memPhoto').value = '';
 };
 
 document.getElementById('saveMember').onclick = () => {
@@ -927,7 +929,8 @@ document.getElementById('saveMember').onclick = () => {
   const color = window.selectedColor || '#fff59d';
   let photoPos = null;
   let photoZoom = 1;
-  if (window.tempPhoto) {
+  const photoToSave = window.tempPhoto || null;
+  if (photoToSave) {
     const x = document.getElementById('cropX').value;
     const y = document.getElementById('cropY').value;
     photoPos = x + '% ' + y + '%';
@@ -938,13 +941,13 @@ document.getElementById('saveMember').onclick = () => {
     if (m) {
       m.name = name;
       m.color = color;
-      m.photo = window.tempPhoto || null;
+      m.photo = photoToSave;
       m.photoPos = photoPos;
       m.photoZoom = photoZoom;
     }
   } else {
     const id = 'm'+Date.now();
-    state.members.push({ id, name, photo: window.tempPhoto || null, photoPos, photoZoom, tasks: [], color });
+    state.members.push({ id, name, photo: photoToSave, photoPos, photoZoom, tasks: [], color });
     state.order.push(id);
   }
   window.tempPhoto = null;
