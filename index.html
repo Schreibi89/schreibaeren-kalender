@@ -1,4 +1,4 @@
-<!-- photo compression -->
+<!-- drag restore -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -704,17 +704,30 @@ function renderChecklists() {
       }
     };
   });
+
+  // Drag and drop
   let dragged = null;
   container.querySelectorAll('.postit').forEach(p => {
-    p.addEventListener('dragstart', e => { dragged = p; p.style.opacity = '0.5'; });
-    p.addEventListener('dragend', e => { p.style.opacity = '1'; dragged = null; });
-    p.addEventListener('dragover', e => e.preventDefault());
+    p.addEventListener('dragstart', e => {
+      dragged = p;
+      p.style.opacity = '0.5';
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    p.addEventListener('dragend', e => {
+      p.style.opacity = '1';
+      dragged = null;
+    });
+    p.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+    });
     p.addEventListener('drop', e => {
       e.preventDefault();
       if (!dragged || dragged === p) return;
       const ids = [...container.querySelectorAll('.postit')].map(x => x.dataset.id);
       const from = ids.indexOf(dragged.dataset.id);
       const to = ids.indexOf(p.dataset.id);
+      if (from === -1 || to === -1) return;
       ids.splice(from, 1);
       ids.splice(to, 0, dragged.dataset.id);
       state.order = ids;
