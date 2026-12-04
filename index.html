@@ -1,4 +1,4 @@
-<!-- crop position fix -->
+<!-- vertical crop + save fix -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -305,11 +305,12 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 }
 .crop-preview img {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  top: 50%;
+  left: 50%;
+  width: 120%;
+  height: 120%;
   object-fit: cover;
+  transform: translate(-50%, -50%);
   transform-origin: center center;
 }
 @media (max-width: 700px) {
@@ -647,7 +648,7 @@ function renderChecklists() {
     if (member.photo) {
       const pos = member.photoPos || '50% 50%';
       const zoom = member.photoZoom || 1;
-      avatar = `<div class="avatar" style="background-image:url(${member.photo}); background-size: ${zoom*100}%; background-position: ${pos}; background-repeat: no-repeat;"></div>`;
+      avatar = `<div class="avatar" style="background-image:url(${member.photo}); background-size: ${zoom*120}%; background-position: ${pos}; background-repeat: no-repeat;"></div>`;
     } else {
       avatar = `<div class="avatar">${member.name.charAt(0).toUpperCase()}</div>`;
     }
@@ -782,7 +783,7 @@ function renderSettings() {
     if (m.photo) {
       const pos = m.photoPos || '50% 50%';
       const zoom = m.photoZoom || 1;
-      av = `<div class="avatar-small" style="background-image:url(${m.photo}); background-size:${zoom*100}%; background-position:${pos}; background-repeat:no-repeat;"></div>`;
+      av = `<div class="avatar-small" style="background-image:url(${m.photo}); background-size:${zoom*120}%; background-position:${pos}; background-repeat:no-repeat;"></div>`;
     } else {
       av = `<div class="avatar-small" style="background:var(--soft);color:white;display:flex;align-items:center;justify-content:center;font-weight:bold;">${m.name[0]}</div>`;
     }
@@ -807,11 +808,11 @@ function renderSettings() {
 function updateCropPreview() {
   const img = document.querySelector('#memPreview .crop-preview img');
   if (!img || !window.tempPhoto) return;
-  const x = document.getElementById('cropX').value;
-  const y = document.getElementById('cropY').value;
+  const x = parseInt(document.getElementById('cropX').value) || 50;
+  const y = parseInt(document.getElementById('cropY').value) || 50;
   const zoom = parseFloat(document.getElementById('cropZoom').value) || 1;
   img.style.objectPosition = x + '% ' + y + '%';
-  img.style.transform = 'scale(' + zoom + ')';
+  img.style.transform = 'translate(-50%, -50%) scale(' + zoom + ')';
 }
 
 window.editMember = function(id) {
