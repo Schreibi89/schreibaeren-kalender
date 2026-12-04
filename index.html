@@ -1,4 +1,4 @@
-<!-- reliable crop + save -->
+<!-- simplified crop -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -305,13 +305,11 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 }
 .crop-preview img {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 140%;
-  height: 140%;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  transform: translate(-50%, -50%);
-  transform-origin: center center;
 }
 @media (max-width: 700px) {
   .day-card { min-width: 90px; }
@@ -419,7 +417,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
     <div class="crop-controls" id="cropControls" style="display:none;">
       <label>Ausschnitt horizontal <input type="range" id="cropX" min="0" max="100" value="50"></label>
       <label>Ausschnitt vertikal <input type="range" id="cropY" min="0" max="100" value="50"></label>
-      <label>Zoom <input type="range" id="cropZoom" min="1" max="3" step="0.1" value="1"></label>
+      <label>Zoom <input type="range" id="cropZoom" min="1" max="2.5" step="0.1" value="1"></label>
       <button type="button" id="clearPhoto" class="danger" style="margin-top:6px; width:100%;">Foto entfernen</button>
     </div>
     <div class="form-group"><label>Post-it Farbe</label>
@@ -648,7 +646,7 @@ function renderChecklists() {
     if (member.photo) {
       const pos = member.photoPos || '50% 50%';
       const zoom = member.photoZoom || 1;
-      avatar = `<div class="avatar" style="background-image:url(${member.photo}); background-size: ${zoom*140}%; background-position: ${pos}; background-repeat: no-repeat;"></div>`;
+      avatar = `<div class="avatar" style="background-image:url(${member.photo}); background-size: ${zoom*100}%; background-position: ${pos}; background-repeat: no-repeat;"></div>`;
     } else {
       avatar = `<div class="avatar">${member.name.charAt(0).toUpperCase()}</div>`;
     }
@@ -783,7 +781,7 @@ function renderSettings() {
     if (m.photo) {
       const pos = m.photoPos || '50% 50%';
       const zoom = m.photoZoom || 1;
-      av = `<div class="avatar-small" style="background-image:url(${m.photo}); background-size:${zoom*140}%; background-position:${pos}; background-repeat:no-repeat;"></div>`;
+      av = `<div class="avatar-small" style="background-image:url(${m.photo}); background-size:${zoom*100}%; background-position:${pos}; background-repeat:no-repeat;"></div>`;
     } else {
       av = `<div class="avatar-small" style="background:var(--soft);color:white;display:flex;align-items:center;justify-content:center;font-weight:bold;">${m.name[0]}</div>`;
     }
@@ -812,7 +810,8 @@ function updateCropPreview() {
   const y = parseInt(document.getElementById('cropY').value) || 50;
   const zoom = parseFloat(document.getElementById('cropZoom').value) || 1;
   img.style.objectPosition = x + '% ' + y + '%';
-  img.style.transform = 'translate(-50%, -50%) scale(' + zoom + ')';
+  img.style.transform = 'scale(' + zoom + ')';
+  img.style.transformOrigin = x + '% ' + y + '%';
 }
 
 window.editMember = function(id) {
@@ -923,10 +922,7 @@ document.getElementById('clearPhoto').onclick = () => {
   document.getElementById('memPhoto').value = '';
 };
 
-// Bind save only once
-const saveBtn = document.getElementById('saveMember');
-saveBtn.onclick = null;
-saveBtn.addEventListener('click', function handleSave() {
+document.getElementById('saveMember').onclick = function() {
   const name = document.getElementById('memName').value.trim();
   if (!name) return alert('Bitte einen Namen eingeben');
   const color = window.selectedColor || '#fff59d';
@@ -958,7 +954,7 @@ saveBtn.addEventListener('click', function handleSave() {
   closeModals();
   renderSettings();
   renderChecklists();
-}, { once: false });
+};
 
 document.getElementById('addFeedBtn').onclick = () => {
   const url = document.getElementById('newFeedUrl').value.trim();
