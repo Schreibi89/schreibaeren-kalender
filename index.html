@@ -1,4 +1,4 @@
-<!-- fixed crop preview -->
+<!-- crop position fix -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -305,12 +305,12 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 }
 .crop-preview img {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  min-width: 100%;
-  min-height: 100%;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  transform-origin: center center;
 }
 @media (max-width: 700px) {
   .day-card { min-width: 90px; }
@@ -805,18 +805,13 @@ function renderSettings() {
 }
 
 function updateCropPreview() {
-  const container = document.querySelector('#memPreview .crop-preview');
-  if (!container || !window.tempPhoto) return;
-  const img = container.querySelector('img');
-  if (!img) return;
+  const img = document.querySelector('#memPreview .crop-preview img');
+  if (!img || !window.tempPhoto) return;
   const x = document.getElementById('cropX').value;
   const y = document.getElementById('cropY').value;
-  const zoom = parseFloat(document.getElementById('cropZoom').value);
+  const zoom = parseFloat(document.getElementById('cropZoom').value) || 1;
   img.style.objectPosition = x + '% ' + y + '%';
-  img.style.width = (zoom * 100) + '%';
-  img.style.height = 'auto';
-  img.style.minWidth = (zoom * 100) + '%';
-  img.style.minHeight = (zoom * 100) + '%';
+  img.style.transform = 'scale(' + zoom + ')';
 }
 
 window.editMember = function(id) {
@@ -915,7 +910,8 @@ document.getElementById('memPhoto').onchange = e => {
 };
 
 ['cropX','cropY','cropZoom'].forEach(id => {
-  document.getElementById(id).oninput = updateCropPreview;
+  const el = document.getElementById(id);
+  if (el) el.oninput = updateCropPreview;
 });
 
 document.getElementById('clearPhoto').onclick = () => {
@@ -926,7 +922,7 @@ document.getElementById('clearPhoto').onclick = () => {
 
 document.getElementById('saveMember').onclick = () => {
   const name = document.getElementById('memName').value.trim();
-  if (!name) return;
+  if (!name) return alert('Bitte einen Namen eingeben');
   const color = window.selectedColor || '#fff59d';
   let photoPos = null;
   let photoZoom = 1;
@@ -938,11 +934,13 @@ document.getElementById('saveMember').onclick = () => {
   }
   if (window.currentEditId) {
     const m = state.members.find(x => x.id === window.currentEditId);
-    m.name = name;
-    m.color = color;
-    m.photo = window.tempPhoto || null;
-    m.photoPos = photoPos;
-    m.photoZoom = photoZoom;
+    if (m) {
+      m.name = name;
+      m.color = color;
+      m.photo = window.tempPhoto || null;
+      m.photoPos = photoPos;
+      m.photoZoom = photoZoom;
+    }
   } else {
     const id = 'm'+Date.now();
     state.members.push({ id, name, photo: window.tempPhoto || null, photoPos, photoZoom, tasks: [], color });
