@@ -1,4 +1,4 @@
-<!-- clear photo on new member -->
+<!-- reliable crop + save -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -307,8 +307,8 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 120%;
-  height: 120%;
+  width: 140%;
+  height: 140%;
   object-fit: cover;
   transform: translate(-50%, -50%);
   transform-origin: center center;
@@ -648,7 +648,7 @@ function renderChecklists() {
     if (member.photo) {
       const pos = member.photoPos || '50% 50%';
       const zoom = member.photoZoom || 1;
-      avatar = `<div class="avatar" style="background-image:url(${member.photo}); background-size: ${zoom*120}%; background-position: ${pos}; background-repeat: no-repeat;"></div>`;
+      avatar = `<div class="avatar" style="background-image:url(${member.photo}); background-size: ${zoom*140}%; background-position: ${pos}; background-repeat: no-repeat;"></div>`;
     } else {
       avatar = `<div class="avatar">${member.name.charAt(0).toUpperCase()}</div>`;
     }
@@ -783,7 +783,7 @@ function renderSettings() {
     if (m.photo) {
       const pos = m.photoPos || '50% 50%';
       const zoom = m.photoZoom || 1;
-      av = `<div class="avatar-small" style="background-image:url(${m.photo}); background-size:${zoom*120}%; background-position:${pos}; background-repeat:no-repeat;"></div>`;
+      av = `<div class="avatar-small" style="background-image:url(${m.photo}); background-size:${zoom*140}%; background-position:${pos}; background-repeat:no-repeat;"></div>`;
     } else {
       av = `<div class="avatar-small" style="background:var(--soft);color:white;display:flex;align-items:center;justify-content:center;font-weight:bold;">${m.name[0]}</div>`;
     }
@@ -923,7 +923,10 @@ document.getElementById('clearPhoto').onclick = () => {
   document.getElementById('memPhoto').value = '';
 };
 
-document.getElementById('saveMember').onclick = () => {
+// Bind save only once
+const saveBtn = document.getElementById('saveMember');
+saveBtn.onclick = null;
+saveBtn.addEventListener('click', function handleSave() {
   const name = document.getElementById('memName').value.trim();
   if (!name) return alert('Bitte einen Namen eingeben');
   const color = window.selectedColor || '#fff59d';
@@ -955,7 +958,7 @@ document.getElementById('saveMember').onclick = () => {
   closeModals();
   renderSettings();
   renderChecklists();
-};
+}, { once: false });
 
 document.getElementById('addFeedBtn').onclick = () => {
   const url = document.getElementById('newFeedUrl').value.trim();
