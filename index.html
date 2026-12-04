@@ -1,4 +1,4 @@
-<!-- drag restore -->
+<!-- pin drag handle -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -153,7 +153,6 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   box-shadow: 3px 5px 10px rgba(0,0,0,0.15);
   position: relative;
   transform: rotate(-1deg);
-  cursor: grab;
   background-image: 
     linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 50%),
     linear-gradient(45deg, rgba(0,0,0,0.03) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.03) 75%),
@@ -164,7 +163,6 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   transform: rotate(1.2deg); 
 }
 .postit:nth-child(3n) { transform: rotate(-0.4deg); }
-.postit:active { cursor: grabbing; }
 .postit-header {
   display: flex;
   align-items: center;
@@ -188,6 +186,24 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   border: 2px solid white;
   box-shadow: 0 2px 6px rgba(0,0,0,0.15);
 }
+.drag-pin {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  background: #c0392b;
+  border-radius: 50%;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  z-index: 2;
+}
+.drag-pin:active { cursor: grabbing; }
 .task {
   display: flex;
   align-items: center;
@@ -644,7 +660,6 @@ function renderChecklists() {
     const paper = document.createElement('div');
     paper.className = 'postit';
     paper.style.backgroundColor = member.color || '#fff59d';
-    paper.draggable = true;
     paper.dataset.id = member.id;
     let avatar;
     if (member.photo) {
@@ -663,6 +678,7 @@ function renderChecklists() {
       </div>`;
     }).join('');
     paper.innerHTML = `
+      <div class="drag-pin" title="Ziehen zum Sortieren">📌</div>
       <div class="postit-header">${avatar} ${escapeHtml(member.name)}</div>
       ${tasksHtml}
       <button class="add-task" data-mid="${member.id}">+ Aufgabe</button>
@@ -705,15 +721,19 @@ function renderChecklists() {
     };
   });
 
-  // Drag and drop
+  // Drag only via pin
   let dragged = null;
   container.querySelectorAll('.postit').forEach(p => {
-    p.addEventListener('dragstart', e => {
+    const pin = p.querySelector('.drag-pin');
+    if (!pin) return;
+    pin.draggable = true;
+    pin.addEventListener('dragstart', e => {
       dragged = p;
-      p.style.opacity = '0.5';
+      p.style.opacity = '0.6';
       e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', p.dataset.id);
     });
-    p.addEventListener('dragend', e => {
+    pin.addEventListener('dragend', e => {
       p.style.opacity = '1';
       dragged = null;
     });
