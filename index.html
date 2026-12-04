@@ -1,4 +1,4 @@
-<!-- pin drag handle -->
+<!-- simple pin + reliable drag -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -188,20 +188,15 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 }
 .drag-pin {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 22px;
-  height: 22px;
-  background: #c0392b;
-  border-radius: 50%;
+  top: 4px;
+  right: 4px;
+  font-size: 18px;
   cursor: grab;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 12px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
   z-index: 2;
+  padding: 4px;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .drag-pin:active { cursor: grabbing; }
 .task {
@@ -721,35 +716,42 @@ function renderChecklists() {
     };
   });
 
-  // Drag only via pin
+  // Reliable drag via pin (works on iPad)
   let dragged = null;
   container.querySelectorAll('.postit').forEach(p => {
     const pin = p.querySelector('.drag-pin');
     if (!pin) return;
-    pin.draggable = true;
-    pin.addEventListener('dragstart', e => {
+
+    pin.setAttribute('draggable', 'true');
+
+    pin.addEventListener('dragstart', function(e) {
       dragged = p;
-      p.style.opacity = '0.6';
+      p.style.opacity = '0.55';
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', p.dataset.id);
+      // for iPad
+      e.dataTransfer.setDragImage(p, 20, 20);
     });
-    pin.addEventListener('dragend', e => {
+
+    pin.addEventListener('dragend', function() {
       p.style.opacity = '1';
       dragged = null;
     });
-    p.addEventListener('dragover', e => {
+
+    p.addEventListener('dragover', function(e) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
     });
-    p.addEventListener('drop', e => {
+
+    p.addEventListener('drop', function(e) {
       e.preventDefault();
       if (!dragged || dragged === p) return;
-      const ids = [...container.querySelectorAll('.postit')].map(x => x.dataset.id);
+      const ids = Array.from(container.querySelectorAll('.postit')).map(x => x.dataset.id);
       const from = ids.indexOf(dragged.dataset.id);
       const to = ids.indexOf(p.dataset.id);
       if (from === -1 || to === -1) return;
-      ids.splice(from, 1);
-      ids.splice(to, 0, dragged.dataset.id);
+      const moved = ids.splice(from, 1)[0];
+      ids.splice(to, 0, moved);
       state.order = ids;
       save();
       renderChecklists();
