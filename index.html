@@ -1,4 +1,4 @@
-<!-- ICS multi-calendar support -->
+<!-- configurable proxy -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -422,7 +422,12 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
       <input type="text" id="newFeedName" placeholder="Name (optional)" style="margin-top:6px;">
       <button id="addFeedBtn" style="margin-top:6px; width:100%;">Kalender hinzufügen</button>
     </div>
-    <p style="font-size:0.8rem; color:#888; margin-top:8px;">Tipp: Bei iCloud einfach den webcal://-Link einfügen. Die App wandelt ihn automatisch um.</p>
+    <div class="form-group" style="margin-top:16px;">
+      <label>ICS-Proxy-URL (optional, für iCloud etc.)</label>
+      <input type="url" id="proxyUrl" placeholder="https://dein-worker.workers.dev/?url=">
+      <button id="saveProxyBtn" style="margin-top:6px; width:100%;">Proxy speichern</button>
+    </div>
+    <p style="font-size:0.8rem; color:#888; margin-top:8px;">Ohne eigenen Proxy funktionieren viele iCloud-Links nicht. Anleitung folgt.</p>
   </div>
 </div>
 
@@ -457,7 +462,6 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 
 <script>
 const STORAGE_KEY = 'schreibaeren-kalender-v2';
-const CORS_PROXY = 'https://corsproxy.io/?';
 
 let state = {
   selectedDate: new Date(),
@@ -467,7 +471,8 @@ let state = {
   checks: {},
   order: [],
   codes: ['0111'],
-  authenticated: false
+  authenticated: false,
+  proxyUrl: ''
 };
 
 let externalEvents = [];
@@ -484,6 +489,7 @@ function load() {
       state.order = data.order || [];
       state.codes = data.codes || ['0111'];
       state.authenticated = !!data.authenticated;
+      state.proxyUrl = data.proxyUrl || '';
     }
   } catch(e) {}
   if (state.members.length === 0) {
@@ -523,7 +529,8 @@ function save() {
       checks: state.checks,
       order: state.order,
       codes: state.codes,
-      authenticated: state.authenticated
+      authenticated: state.authenticated,
+      proxyUrl: state.proxyUrl
     }));
   } catch(e) {
     alert('Speichern fehlgeschlagen (vermutlich zu große Bilder). Bitte kleinere Fotos verwenden.');
@@ -576,8 +583,7 @@ function parseICS(icsText) {
 }
 
 function icsDateToDate(icsDate) {
-  // Handle YYYYMMDD or YYYYMMDDTHHMMSS
-  const clean = icsDate.replace(/Z$/, '').replace(/[^0-9]/g, '');
+  const clean = (icsDate || '').replace(/Z$/, '').replace(/[^0-9]/g, '');
   if (clean.length >= 8) {
     const y = parseInt(clean.slice(0,4));
     const m = parseInt(clean.slice(4,6)) - 1;
@@ -589,12 +595,16 @@ function icsDateToDate(icsDate) {
 
 async function loadExternalFeeds() {
   externalEvents = [];
+  const proxy = state.proxyUrl || '';
   for (const feed of state.feeds) {
     try {
       let url = feed.url;
       if (url.startsWith('webcal://')) url = url.replace('webcal://', 'https://');
-      const proxyUrl = CORS_PROXY + encodeURIComponent(url);
-      const res = await fetch(proxyUrl);
+      let fetchUrl = url;
+      if (proxy) {
+        fetchUrl = proxy + encodeURIComponent(url);
+      }
+      const res = await fetch(fetchUrl);
       if (!res.ok) continue;
       const text = await res.text();
       const parsed = parseICS(text);
@@ -866,6 +876,7 @@ document.getElementById('goToDate').onclick = () => {
 };
 document.getElementById('settingsBtn').onclick = () => {
   renderSettings();
+  document.getElementById('proxyUrl').value = state.proxyUrl || '';
   openModal('settingsModal');
 };
 document.getElementById('saveEvent').onclick = () => {
@@ -1112,6 +1123,13 @@ document.getElementById('addFeedBtn').onclick = () => {
   document.getElementById('newFeedName').value = '';
   renderSettings();
   renderAll();
+};
+
+document.getElementById('saveProxyBtn').onclick = () => {
+  state.proxyUrl = document.getElementById('proxyUrl').value.trim();
+  save();
+  alert('Proxy gespeichert. Seite neu laden, damit die Kalender geladen werden.');
+  closeModals();
 };
 
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
