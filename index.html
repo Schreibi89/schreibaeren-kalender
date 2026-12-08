@@ -1,4 +1,4 @@
-<!-- font size tweak -->
+<!-- ICS multi-calendar support -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -136,6 +136,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 .event-item:last-child { border: none; }
 .event-time { font-weight: 600; min-width: 70px; color: var(--accent2); font-size: 0.85rem; }
 .event-title { flex: 1; font-size: 0.9rem; }
+.event-source { font-size: 0.7rem; color: #888; }
 .add-btn { margin-top: 8px; width: 100%; }
 .checklists-title {
   font-size: 1.2rem;
@@ -417,11 +418,11 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
     <h3 style="margin-bottom:8px;">Externe Kalender (ICS-Links)</h3>
     <div id="feedsList"></div>
     <div class="form-group" style="margin-top:12px;">
-      <input type="url" id="newFeedUrl" placeholder="https://.../calendar.ics">
+      <input type="url" id="newFeedUrl" placeholder="https://.../calendar.ics oder webcal://...">
       <input type="text" id="newFeedName" placeholder="Name (optional)" style="margin-top:6px;">
       <button id="addFeedBtn" style="margin-top:6px; width:100%;">Kalender hinzufügen</button>
     </div>
-    <p style="font-size:0.8rem; color:#888; margin-top:8px;">Hinweis: Viele ICS-Links blockieren direkte Abfragen (CORS). Für den Prototyp funktioniert es, wenn der Server es erlaubt.</p>
+    <p style="font-size:0.8rem; color:#888; margin-top:8px;">Tipp: Bei iCloud einfach den webcal://-Link einfügen. Die App wandelt ihn automatisch um.</p>
   </div>
 </div>
 
@@ -456,6 +457,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 
 <script>
 const STORAGE_KEY = 'schreibaeren-kalender-v2';
+const CORS_PROXY = 'https://corsproxy.io/?';
 
 let state = {
   selectedDate: new Date(),
@@ -467,6 +469,8 @@ let state = {
   codes: ['0111'],
   authenticated: false
 };
+
+let externalEvents = [];
 
 function load() {
   try {
@@ -544,9 +548,80 @@ function sameDay(a, b) {
   return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
 }
 
+function parseICS(icsText) {
+  const events = [];
+  const lines = icsText.split(/\r?\n/);
+  let current = null;
+  for (let line of lines) {
+    if (line.startsWith('BEGIN:VEVENT')) {
+      current = {};
+    } else if (line.startsWith('END:VEVENT')) {
+      if (current && current.summary && current.dtstart) {
+        events.push(current);
+      }
+      current = null;
+    } else if (current) {
+      if (line.startsWith('SUMMARY:')) current.summary = line.slice(8);
+      else if (line.startsWith('DTSTART')) {
+        const m = line.match(/DTSTART[^:]*:(.+)/);
+        if (m) current.dtstart = m[1];
+      } else if (line.startsWith('DTEND')) {
+        const m = line.match(/DTEND[^:]*:(.+)/);
+        if (m) current.dtend = m[1];
+      } else if (line.startsWith('DESCRIPTION:')) current.description = line.slice(12);
+      else if (line.startsWith('LOCATION:')) current.location = line.slice(9);
+    }
+  }
+  return events;
+}
+
+function icsDateToDate(icsDate) {
+  // Handle YYYYMMDD or YYYYMMDDTHHMMSS
+  const clean = icsDate.replace(/Z$/, '').replace(/[^0-9]/g, '');
+  if (clean.length >= 8) {
+    const y = parseInt(clean.slice(0,4));
+    const m = parseInt(clean.slice(4,6)) - 1;
+    const d = parseInt(clean.slice(6,8));
+    return new Date(y, m, d);
+  }
+  return null;
+}
+
+async function loadExternalFeeds() {
+  externalEvents = [];
+  for (const feed of state.feeds) {
+    try {
+      let url = feed.url;
+      if (url.startsWith('webcal://')) url = url.replace('webcal://', 'https://');
+      const proxyUrl = CORS_PROXY + encodeURIComponent(url);
+      const res = await fetch(proxyUrl);
+      if (!res.ok) continue;
+      const text = await res.text();
+      const parsed = parseICS(text);
+      parsed.forEach(ev => {
+        const date = icsDateToDate(ev.dtstart);
+        if (date) {
+          externalEvents.push({
+            id: 'ext-' + Math.random().toString(36).slice(2),
+            title: ev.summary || '(ohne Titel)',
+            date: formatDate(date),
+            time: '',
+            allDay: true,
+            note: ev.description || '',
+            source: feed.name || 'Extern'
+          });
+        }
+      });
+    } catch(e) {
+      console.warn('Feed error', feed.url, e);
+    }
+  }
+}
+
 function getEventsForDate(dateStr) {
   const local = state.localEvents.filter(e => e.date === dateStr);
-  return local.sort((a,b) => (a.time||'99').localeCompare(b.time||'99'));
+  const ext = externalEvents.filter(e => e.date === dateStr);
+  return [...local, ...ext].sort((a,b) => (a.time||'99').localeCompare(b.time||'99'));
 }
 
 let dayRangeStart = null;
@@ -636,7 +711,8 @@ function renderEvents() {
       <div class="event-item">
         <div class="event-time">${e.allDay ? 'ganztägig' : (e.time || '')}</div>
         <div class="event-title">${escapeHtml(e.title)}${e.note ? '<br><small>'+escapeHtml(e.note)+'</small>' : ''}</div>
-        <button class="danger" onclick="deleteEvent('${e.id}')">✕</button>
+        ${e.source ? `<div class="event-source">${escapeHtml(e.source)}</div>` : ''}
+        ${!e.source ? `<button class="danger" onclick="deleteEvent('${e.id}')">✕</button>` : ''}
       </div>
     `).join('');
   }
@@ -765,7 +841,8 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
 }
 
-function renderAll() {
+async function renderAll() {
+  await loadExternalFeeds();
   renderCalendar();
   renderGreeting();
   renderEvents();
@@ -919,6 +996,7 @@ window.removeFeed = function(i) {
   state.feeds.splice(i,1);
   save();
   renderSettings();
+  renderAll();
 };
 window.removeCode = function(i) {
   if (state.codes[i] === '0111') return;
@@ -1024,14 +1102,16 @@ document.getElementById('saveMember').onclick = function(e) {
 };
 
 document.getElementById('addFeedBtn').onclick = () => {
-  const url = document.getElementById('newFeedUrl').value.trim();
+  let url = document.getElementById('newFeedUrl').value.trim();
   const name = document.getElementById('newFeedName').value.trim();
   if (!url) return;
+  if (url.startsWith('webcal://')) url = url.replace('webcal://', 'https://');
   state.feeds.push({ url, name });
   save();
   document.getElementById('newFeedUrl').value = '';
   document.getElementById('newFeedName').value = '';
   renderSettings();
+  renderAll();
 };
 
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
