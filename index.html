@@ -1,4 +1,4 @@
-<!-- endtime + clock + refresh -->
+<!-- nicer clock -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -31,23 +31,30 @@ body {
 header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
+  align-items: flex-start;
+  margin-bottom: 4px;
 }
 .logo {
   height: 84px;
-  max-width: 75%;
+  max-width: 60%;
   object-fit: contain;
   object-position: left center;
 }
+.clock-wrap {
+  text-align: right;
+}
 .clock {
-  font-size: 1.4rem;
-  font-weight: 600;
+  font-size: 2.4rem;
+  font-weight: 700;
   color: var(--accent2);
-  background: var(--card);
-  padding: 6px 14px;
-  border-radius: 12px;
-  box-shadow: var(--shadow);
+  line-height: 1;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+.clock-date {
+  font-size: 0.85rem;
+  color: #666;
+  margin-top: 2px;
 }
 button {
   background: var(--card);
@@ -345,7 +352,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   .checklists { grid-template-columns: 1fr; }
   .greeting .main { font-size: 1.5rem; }
   .logo { height: 64px; }
-  .clock { font-size: 1.1rem; }
+  .clock { font-size: 1.8rem; }
 }
 </style>
 </head>
@@ -365,9 +372,10 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 <div id="app" style="display:none;">
 <header>
   <img class="logo" src="IMG_0005.jpeg" alt="SchreiBären Alltagshelfer">
-  <div style="display:flex; align-items:center; gap:10px;">
+  <div class="clock-wrap">
     <div class="clock" id="clock">--:--</div>
-    <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
+    <div class="clock-date" id="clockDate"></div>
+    <button class="icon" id="settingsBtn" title="Einstellungen" style="margin-top:6px;">⚙️</button>
   </div>
 </header>
 
@@ -885,6 +893,7 @@ function updateClock() {
   const h = String(now.getHours()).padStart(2, '0');
   const m = String(now.getMinutes()).padStart(2, '0');
   document.getElementById('clock').textContent = h + ':' + m;
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 async function renderAll() {
