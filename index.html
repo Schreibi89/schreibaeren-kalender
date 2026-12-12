@@ -1,4 +1,4 @@
-<!-- digital watch clock -->
+<!-- top center clock -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -39,6 +39,21 @@ header {
   max-width: 75%;
   object-fit: contain;
   object-position: left center;
+}
+.clock-top {
+  text-align: center;
+  margin: 4px 0 12px;
+}
+.clock {
+  font-size: 2.8rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #3d5a80 0%, #e07a5f 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
 }
 button {
   background: var(--card);
@@ -117,45 +132,6 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   color: var(--accent2);
 }
 .greeting .sub { color: #666; font-size: 1.05rem; margin-top: 6px; }
-.greeting-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.watch {
-  background: #1a1a1a;
-  border: 4px solid #333;
-  border-radius: 12px;
-  padding: 6px 14px 8px;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,0.6), 0 4px 8px rgba(0,0,0,0.2);
-  position: relative;
-}
-.watch::before,
-.watch::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 10px;
-  height: 4px;
-  background: #444;
-  border-radius: 2px;
-  transform: translateY(-50%);
-}
-.watch::before { left: -14px; }
-.watch::after { right: -14px; }
-.clock {
-  font-size: 2.1rem;
-  font-weight: 800;
-  background: linear-gradient(135deg, #3d5a80 0%, #e07a5f 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  line-height: 1;
-  letter-spacing: -1px;
-  font-variant-numeric: tabular-nums;
-}
 .events {
   background: var(--card);
   border-radius: var(--radius);
@@ -375,7 +351,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   .checklists { grid-template-columns: 1fr; }
   .greeting .main { font-size: 1.5rem; }
   .logo { height: 64px; }
-  .clock { font-size: 1.7rem; }
+  .clock { font-size: 2.2rem; }
 }
 </style>
 </head>
@@ -397,6 +373,10 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   <img class="logo" src="IMG_0005.jpeg" alt="SchreiBären Alltagshelfer">
   <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
 </header>
+
+<div class="clock-top">
+  <div class="clock" id="clock">--:--</div>
+</div>
 
 <div class="controls">
   <div class="kw" id="kwDisplay">KW –</div>
@@ -764,14 +744,7 @@ function renderGreeting() {
   } else {
     sub = `Ihr habt heute ${events.length} Termine.`;
   }
-  document.getElementById('greeting').innerHTML = `
-    <div class="greeting-row">
-      <div class="main">${main}</div>
-      <div class="watch"><div class="clock" id="clock">--:--</div></div>
-    </div>
-    <div class="sub">${sub}</div>
-  `;
-  updateClock();
+  document.getElementById('greeting').innerHTML = `<div class="main">${main}</div><div class="sub">${sub}</div>`;
 }
 
 function renderEvents() {
@@ -928,6 +901,7 @@ async function renderAll() {
   renderGreeting();
   renderEvents();
   renderChecklists();
+  updateClock();
 }
 
 function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -1247,6 +1221,7 @@ if (state.authenticated) {
 
 // Clock update every minute
 setInterval(updateClock, 60000);
+updateClock();
 
 // Auto-refresh every minute
 setInterval(() => {
