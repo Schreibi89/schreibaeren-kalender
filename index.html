@@ -1,4 +1,4 @@
-<!-- clock at logo height with gradient -->
+<!-- centered clock at logo height -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -33,15 +33,19 @@ header {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 4px;
+  position: relative;
 }
 .logo {
   height: 84px;
-  max-width: 60%;
+  max-width: 45%;
   object-fit: contain;
   object-position: left center;
 }
-.clock-wrap {
-  text-align: right;
+.clock-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
 }
 .clock {
   font-size: 2.6rem;
@@ -350,7 +354,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   .checklists { grid-template-columns: 1fr; }
   .greeting .main { font-size: 1.5rem; }
   .logo { height: 64px; }
-  .clock { font-size: 2rem; }
+  .clock { font-size: 1.8rem; }
 }
 </style>
 </head>
@@ -370,10 +374,10 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 <div id="app" style="display:none;">
 <header>
   <img class="logo" src="IMG_0005.jpeg" alt="SchreiBären Alltagshelfer">
-  <div class="clock-wrap">
+  <div class="clock-center">
     <div class="clock" id="clock">--:--</div>
-    <button class="icon" id="settingsBtn" title="Einstellungen" style="margin-top:6px;">⚙️</button>
   </div>
+  <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
 </header>
 
 <div class="controls">
@@ -1217,11 +1221,11 @@ if (state.authenticated) {
   setupPin();
 }
 
-// Clock update every minute
-setInterval(updateClock, 60000);
+// Clock updates every 10 seconds
+setInterval(updateClock, 10000);
 updateClock();
 
-// Auto-refresh every minute
+// Data refresh every 30 seconds (more reasonable than 10s for external feeds)
 setInterval(() => {
   if (state.authenticated) {
     updateClock();
@@ -1237,7 +1241,7 @@ setInterval(() => {
       renderEvents();
     }
   }
-}, 60 * 1000);
+}, 30 * 1000);
 
 window.selectDate = selectDate;
 window.deleteEvent = deleteEvent;
