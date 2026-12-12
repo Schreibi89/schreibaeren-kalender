@@ -1,4 +1,4 @@
-<!-- configurable proxy -->
+<!-- fixed ICS parsing -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -538,7 +538,10 @@ function save() {
 }
 
 function formatDate(d) {
-  return d.toISOString().split('T')[0];
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 function parseDate(s) {
   const [y,m,d] = s.split('-').map(Number);
@@ -563,18 +566,16 @@ function parseICS(icsText) {
     if (line.startsWith('BEGIN:VEVENT')) {
       current = {};
     } else if (line.startsWith('END:VEVENT')) {
-      if (current && current.summary && current.dtstart) {
+      if (current && current.summary && current.dtstartRaw) {
         events.push(current);
       }
       current = null;
     } else if (current) {
       if (line.startsWith('SUMMARY:')) current.summary = line.slice(8);
       else if (line.startsWith('DTSTART')) {
-        const m = line.match(/DTSTART[^:]*:(.+)/);
-        if (m) current.dtstart = m[1];
+        current.dtstartRaw = line;
       } else if (line.startsWith('DTEND')) {
-        const m = line.match(/DTEND[^:]*:(.+)/);
-        if (m) current.dtend = m[1];
+        current.dtendRaw = line;
       } else if (line.startsWith('DESCRIPTION:')) current.description = line.slice(12);
       else if (line.startsWith('LOCATION:')) current.location = line.slice(9);
     }
@@ -582,15 +583,26 @@ function parseICS(icsText) {
   return events;
 }
 
-function icsDateToDate(icsDate) {
-  const clean = (icsDate || '').replace(/Z$/, '').replace(/[^0-9]/g, '');
-  if (clean.length >= 8) {
-    const y = parseInt(clean.slice(0,4));
-    const m = parseInt(clean.slice(4,6)) - 1;
-    const d = parseInt(clean.slice(6,8));
-    return new Date(y, m, d);
+function parseIcsDateTime(raw) {
+  if (!raw) return { date: null, time: '', allDay: true };
+  const isAllDay = raw.includes('VALUE=DATE') || !raw.includes('T');
+  const m = raw.match(/:([0-9TZ]+)/);
+  if (!m) return { date: null, time: '', allDay: true };
+  const val = m[1];
+  let y, mo, d, h = 0, mi = 0;
+  if (val.length >= 8) {
+    y = parseInt(val.slice(0,4));
+    mo = parseInt(val.slice(4,6)) - 1;
+    d = parseInt(val.slice(6,8));
   }
-  return null;
+  if (!isAllDay && val.includes('T') && val.length >= 15) {
+    h = parseInt(val.slice(9,11));
+    mi = parseInt(val.slice(11,13));
+  }
+  // Simple TZ adjustment for Europe/Berlin (approx +1/+2, treat as local)
+  const date = new Date(y, mo, d, h, mi);
+  const time = isAllDay ? '' : String(h).padStart(2,'0') + ':' + String(mi).padStart(2,'0');
+  return { date, time, allDay: isAllDay };
 }
 
 async function loadExternalFeeds() {
@@ -609,14 +621,14 @@ async function loadExternalFeeds() {
       const text = await res.text();
       const parsed = parseICS(text);
       parsed.forEach(ev => {
-        const date = icsDateToDate(ev.dtstart);
-        if (date) {
+        const parsedDt = parseIcsDateTime(ev.dtstartRaw);
+        if (parsedDt.date) {
           externalEvents.push({
             id: 'ext-' + Math.random().toString(36).slice(2),
             title: ev.summary || '(ohne Titel)',
-            date: formatDate(date),
-            time: '',
-            allDay: true,
+            date: formatDate(parsedDt.date),
+            time: parsedDt.time,
+            allDay: parsedDt.allDay,
             note: ev.description || '',
             source: feed.name || 'Extern'
           });
