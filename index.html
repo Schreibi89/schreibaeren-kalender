@@ -1,4 +1,4 @@
-<!-- fixed ICS parsing -->
+<!-- endtime + clock + refresh -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -39,6 +39,15 @@ header {
   max-width: 75%;
   object-fit: contain;
   object-position: left center;
+}
+.clock {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--accent2);
+  background: var(--card);
+  padding: 6px 14px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
 }
 button {
   background: var(--card);
@@ -134,7 +143,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   font-size: 0.85rem;
 }
 .event-item:last-child { border: none; }
-.event-time { font-weight: 600; min-width: 70px; color: var(--accent2); font-size: 0.85rem; }
+.event-time { font-weight: 600; min-width: 100px; color: var(--accent2); font-size: 0.85rem; }
 .event-title { flex: 1; font-size: 0.9rem; }
 .event-source { font-size: 0.7rem; color: #888; }
 .add-btn { margin-top: 8px; width: 100%; }
@@ -336,6 +345,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   .checklists { grid-template-columns: 1fr; }
   .greeting .main { font-size: 1.5rem; }
   .logo { height: 64px; }
+  .clock { font-size: 1.1rem; }
 }
 </style>
 </head>
@@ -355,7 +365,10 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 <div id="app" style="display:none;">
 <header>
   <img class="logo" src="IMG_0005.jpeg" alt="SchreiBären Alltagshelfer">
-  <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <div class="clock" id="clock">--:--</div>
+    <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
+  </div>
 </header>
 
 <div class="controls">
@@ -599,7 +612,6 @@ function parseIcsDateTime(raw) {
     h = parseInt(val.slice(9,11));
     mi = parseInt(val.slice(11,13));
   }
-  // Simple TZ adjustment for Europe/Berlin (approx +1/+2, treat as local)
   const date = new Date(y, mo, d, h, mi);
   const time = isAllDay ? '' : String(h).padStart(2,'0') + ':' + String(mi).padStart(2,'0');
   return { date, time, allDay: isAllDay };
@@ -621,14 +633,19 @@ async function loadExternalFeeds() {
       const text = await res.text();
       const parsed = parseICS(text);
       parsed.forEach(ev => {
-        const parsedDt = parseIcsDateTime(ev.dtstartRaw);
-        if (parsedDt.date) {
+        const start = parseIcsDateTime(ev.dtstartRaw);
+        const end = parseIcsDateTime(ev.dtendRaw);
+        if (start.date) {
+          let timeDisplay = start.time;
+          if (!start.allDay && end.time && end.time !== start.time) {
+            timeDisplay = start.time + ' – ' + end.time;
+          }
           externalEvents.push({
             id: 'ext-' + Math.random().toString(36).slice(2),
             title: ev.summary || '(ohne Titel)',
-            date: formatDate(parsedDt.date),
-            time: parsedDt.time,
-            allDay: parsedDt.allDay,
+            date: formatDate(start.date),
+            time: timeDisplay,
+            allDay: start.allDay,
             note: ev.description || '',
             source: feed.name || 'Extern'
           });
@@ -863,12 +880,20 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
 }
 
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('clock').textContent = h + ':' + m;
+}
+
 async function renderAll() {
   await loadExternalFeeds();
   renderCalendar();
   renderGreeting();
   renderEvents();
   renderChecklists();
+  updateClock();
 }
 
 function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -1185,6 +1210,21 @@ if (state.authenticated) {
 } else {
   setupPin();
 }
+
+// Clock update every minute
+setInterval(updateClock, 60000);
+updateClock();
+
+// Auto-refresh external calendars every 5 minutes
+setInterval(() => {
+  if (state.authenticated && state.feeds.length > 0) {
+    loadExternalFeeds().then(() => {
+      renderCalendar();
+      renderGreeting();
+      renderEvents();
+    });
+  }
+}, 5 * 60 * 1000);
 
 window.selectDate = selectDate;
 window.deleteEvent = deleteEvent;
