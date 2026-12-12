@@ -1,4 +1,4 @@
-<!-- top center clock -->
+<!-- clock at logo height with gradient -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -31,21 +31,20 @@ body {
 header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   margin-bottom: 4px;
 }
 .logo {
   height: 84px;
-  max-width: 75%;
+  max-width: 60%;
   object-fit: contain;
   object-position: left center;
 }
-.clock-top {
-  text-align: center;
-  margin: 4px 0 12px;
+.clock-wrap {
+  text-align: right;
 }
 .clock {
-  font-size: 2.8rem;
+  font-size: 2.6rem;
   font-weight: 800;
   background: linear-gradient(135deg, #3d5a80 0%, #e07a5f 100%);
   -webkit-background-clip: text;
@@ -351,7 +350,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   .checklists { grid-template-columns: 1fr; }
   .greeting .main { font-size: 1.5rem; }
   .logo { height: 64px; }
-  .clock { font-size: 2.2rem; }
+  .clock { font-size: 2rem; }
 }
 </style>
 </head>
@@ -371,12 +370,11 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 <div id="app" style="display:none;">
 <header>
   <img class="logo" src="IMG_0005.jpeg" alt="SchreiBären Alltagshelfer">
-  <button class="icon" id="settingsBtn" title="Einstellungen">⚙️</button>
+  <div class="clock-wrap">
+    <div class="clock" id="clock">--:--</div>
+    <button class="icon" id="settingsBtn" title="Einstellungen" style="margin-top:6px;">⚙️</button>
+  </div>
 </header>
-
-<div class="clock-top">
-  <div class="clock" id="clock">--:--</div>
-</div>
 
 <div class="controls">
   <div class="kw" id="kwDisplay">KW –</div>
