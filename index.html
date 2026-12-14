@@ -1,4 +1,4 @@
-<!-- centered clock at logo height -->
+<!-- improved ICS + central proxy + date gradient -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -132,7 +132,10 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 .greeting .main {
   font-size: 1.8rem;
   font-weight: 700;
-  color: var(--accent2);
+  background: linear-gradient(135deg, #3d5a80 0%, #e07a5f 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 .greeting .sub { color: #666; font-size: 1.05rem; margin-top: 6px; }
 .events {
@@ -449,7 +452,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
       <input type="url" id="proxyUrl" placeholder="https://dein-worker.workers.dev/?url=">
       <button id="saveProxyBtn" style="margin-top:6px; width:100%;">Proxy speichern</button>
     </div>
-    <p style="font-size:0.8rem; color:#888; margin-top:8px;">Ohne eigenen Proxy funktionieren viele iCloud-Links nicht. Anleitung folgt.</p>
+    <p style="font-size:0.8rem; color:#888; margin-top:8px;">Der Proxy ist zentral hinterlegt und funktioniert für alle Geräte.</p>
   </div>
 </div>
 
@@ -484,6 +487,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 
 <script>
 const STORAGE_KEY = 'schreibaeren-kalender-v2';
+const CENTRAL_PROXY = 'https://schreibaeren-ics.peter-schreiber.workers.dev/?url=';
 
 let state = {
   selectedDate: new Date(),
@@ -494,7 +498,7 @@ let state = {
   order: [],
   codes: ['0111'],
   authenticated: false,
-  proxyUrl: ''
+  proxyUrl: CENTRAL_PROXY
 };
 
 let externalEvents = [];
@@ -511,9 +515,10 @@ function load() {
       state.order = data.order || [];
       state.codes = data.codes || ['0111'];
       state.authenticated = !!data.authenticated;
-      state.proxyUrl = data.proxyUrl || '';
+      state.proxyUrl = data.proxyUrl || CENTRAL_PROXY;
     }
   } catch(e) {}
+  if (!state.proxyUrl) state.proxyUrl = CENTRAL_PROXY;
   if (state.members.length === 0) {
     state.members = [
       { id: 'papa', name: 'Papa', photo: null, tasks: [
@@ -594,11 +599,10 @@ function parseICS(icsText) {
       current = null;
     } else if (current) {
       if (line.startsWith('SUMMARY:')) current.summary = line.slice(8);
-      else if (line.startsWith('DTSTART')) {
-        current.dtstartRaw = line;
-      } else if (line.startsWith('DTEND')) {
-        current.dtendRaw = line;
-      } else if (line.startsWith('DESCRIPTION:')) current.description = line.slice(12);
+      else if (line.startsWith('DTSTART')) current.dtstartRaw = line;
+      else if (line.startsWith('DTEND')) current.dtendRaw = line;
+      else if (line.startsWith('RRULE:')) current.rrule = line.slice(6);
+      else if (line.startsWith('DESCRIPTION:')) current.description = line.slice(12);
       else if (line.startsWith('LOCATION:')) current.location = line.slice(9);
     }
   }
@@ -621,14 +625,48 @@ function parseIcsDateTime(raw) {
     h = parseInt(val.slice(9,11));
     mi = parseInt(val.slice(11,13));
   }
+  // Approximate Europe/Berlin as local
   const date = new Date(y, mo, d, h, mi);
   const time = isAllDay ? '' : String(h).padStart(2,'0') + ':' + String(mi).padStart(2,'0');
   return { date, time, allDay: isAllDay };
 }
 
+function expandRecurring(ev, startParsed, endParsed) {
+  const results = [];
+  const baseDate = startParsed.date;
+  if (!baseDate) return results;
+  const rrule = ev.rrule || '';
+  const isWeekly = rrule.includes('FREQ=WEEKLY');
+  const untilMatch = rrule.match(/UNTIL=([0-9TZ]+)/);
+  let until = untilMatch ? parseIcsDateTime(':' + untilMatch[1]).date : null;
+  if (!until) until = new Date(baseDate.getFullYear() + 1, baseDate.getMonth(), baseDate.getDate());
+
+  if (isWeekly) {
+    let current = new Date(baseDate);
+    for (let i = 0; i < 60; i++) {
+      if (current > until) break;
+      results.push({
+        date: new Date(current),
+        time: startParsed.time,
+        allDay: startParsed.allDay,
+        endTime: endParsed.time
+      });
+      current.setDate(current.getDate() + 7);
+    }
+  } else {
+    results.push({
+      date: baseDate,
+      time: startParsed.time,
+      allDay: startParsed.allDay,
+      endTime: endParsed.time
+    });
+  }
+  return results;
+}
+
 async function loadExternalFeeds() {
   externalEvents = [];
-  const proxy = state.proxyUrl || '';
+  const proxy = state.proxyUrl || CENTRAL_PROXY;
   for (const feed of state.feeds) {
     try {
       let url = feed.url;
@@ -644,21 +682,24 @@ async function loadExternalFeeds() {
       parsed.forEach(ev => {
         const start = parseIcsDateTime(ev.dtstartRaw);
         const end = parseIcsDateTime(ev.dtendRaw);
-        if (start.date) {
-          let timeDisplay = start.time;
-          if (!start.allDay && end.time && end.time !== start.time) {
-            timeDisplay = start.time + ' – ' + end.time;
+        const instances = expandRecurring(ev, start, end);
+        instances.forEach(inst => {
+          if (inst.date) {
+            let timeDisplay = inst.time;
+            if (!inst.allDay && inst.endTime && inst.endTime !== inst.time) {
+              timeDisplay = inst.time + ' – ' + inst.endTime;
+            }
+            externalEvents.push({
+              id: 'ext-' + Math.random().toString(36).slice(2),
+              title: ev.summary || '(ohne Titel)',
+              date: formatDate(inst.date),
+              time: timeDisplay,
+              allDay: inst.allDay,
+              note: ev.description || '',
+              source: feed.name || 'Extern'
+            });
           }
-          externalEvents.push({
-            id: 'ext-' + Math.random().toString(36).slice(2),
-            title: ev.summary || '(ohne Titel)',
-            date: formatDate(start.date),
-            time: timeDisplay,
-            allDay: start.allDay,
-            note: ev.description || '',
-            source: feed.name || 'Extern'
-          });
-        }
+        });
       });
     } catch(e) {
       console.warn('Feed error', feed.url, e);
@@ -923,7 +964,7 @@ document.getElementById('goToDate').onclick = () => {
 };
 document.getElementById('settingsBtn').onclick = () => {
   renderSettings();
-  document.getElementById('proxyUrl').value = state.proxyUrl || '';
+  document.getElementById('proxyUrl').value = state.proxyUrl || CENTRAL_PROXY;
   openModal('settingsModal');
 };
 document.getElementById('saveEvent').onclick = () => {
@@ -1173,9 +1214,9 @@ document.getElementById('addFeedBtn').onclick = () => {
 };
 
 document.getElementById('saveProxyBtn').onclick = () => {
-  state.proxyUrl = document.getElementById('proxyUrl').value.trim();
+  state.proxyUrl = document.getElementById('proxyUrl').value.trim() || CENTRAL_PROXY;
   save();
-  alert('Proxy gespeichert. Seite neu laden, damit die Kalender geladen werden.');
+  alert('Proxy gespeichert.');
   closeModals();
 };
 
@@ -1225,7 +1266,7 @@ if (state.authenticated) {
 setInterval(updateClock, 10000);
 updateClock();
 
-// Data refresh every 30 seconds (more reasonable than 10s for external feeds)
+// Data refresh every 30 seconds
 setInterval(() => {
   if (state.authenticated) {
     updateClock();
