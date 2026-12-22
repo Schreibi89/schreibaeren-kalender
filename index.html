@@ -1,4 +1,4 @@
-<!-- continuous school holidays + muted style -->
+<!-- swapped buttons + search -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -84,6 +84,41 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   color: var(--accent2);
   min-width: 60px;
 }
+.search-box {
+  flex: 1;
+  min-width: 180px;
+  max-width: 280px;
+}
+.search-box input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  background: white;
+  box-shadow: var(--shadow);
+}
+.search-results {
+  position: absolute;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 50;
+  width: 280px;
+  margin-top: 4px;
+  display: none;
+}
+.search-results.open { display: block; }
+.search-result-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 0.9rem;
+}
+.search-result-item:hover { background: #f8f8f8; }
+.search-result-item small { color: #888; }
 .day-strip-wrap {
   position: relative;
   margin-bottom: 20px;
@@ -363,6 +398,7 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
   .greeting .main { font-size: 1.5rem; }
   .logo { height: 64px; }
   .clock { font-size: 1.8rem; }
+  .search-box { max-width: 100%; }
 }
 </style>
 </head>
@@ -390,8 +426,12 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 
 <div class="controls">
   <div class="kw" id="kwDisplay">KW –</div>
-  <button id="datePickerBtn">📅 Datum wählen</button>
   <button id="todayBtn">Heute</button>
+  <button id="datePickerBtn">📅 Datum wählen</button>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Termine suchen (z.B. Ferien, Zahnarzt)">
+    <div class="search-results" id="searchResults"></div>
+  </div>
 </div>
 
 <div class="day-strip-wrap">
@@ -727,7 +767,6 @@ function expandRecurring(ev, startParsed, endParsed) {
 async function loadExternalFeeds() {
   externalEvents = [];
 
-  // Feiertage
   SAXON_HOLIDAYS.forEach(ev => {
     externalEvents.push({
       id: 'hol-' + ev.date,
@@ -741,7 +780,6 @@ async function loadExternalFeeds() {
     });
   });
 
-  // Schulferien durchgängig
   generateContinuousHolidays().forEach(ev => {
     externalEvents.push({
       id: 'vac-' + ev.date + '-' + Math.random().toString(36).slice(2),
@@ -801,6 +839,21 @@ function getEventsForDate(dateStr) {
   const local = state.localEvents.filter(e => e.date === dateStr);
   const ext = externalEvents.filter(e => e.date === dateStr);
   return [...local, ...ext].sort((a,b) => (a.time||'99').localeCompare(b.time||'99'));
+}
+
+function getAllEvents() {
+  const all = [...state.localEvents, ...externalEvents];
+  return all;
+}
+
+function searchEvents(query) {
+  if (!query || query.length < 2) return [];
+  const q = query.toLowerCase();
+  return getAllEvents().filter(e => 
+    (e.title && e.title.toLowerCase().includes(q)) ||
+    (e.source && e.source.toLowerCase().includes(q)) ||
+    (e.note && e.note.toLowerCase().includes(q))
+  ).slice(0, 20);
 }
 
 let dayRangeStart = null;
@@ -1074,6 +1127,47 @@ document.getElementById('saveEvent').onclick = () => {
   closeModals();
   renderAll();
 };
+
+// Search functionality
+const searchInput = document.getElementById('searchInput');
+const searchResults = document.getElementById('searchResults');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim();
+  const results = searchEvents(q);
+  if (results.length === 0) {
+    searchResults.classList.remove('open');
+    searchResults.innerHTML = '';
+    return;
+  }
+  searchResults.innerHTML = results.map(e => {
+    const d = parseDate(e.date);
+    const dateStr = d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    return `<div class="search-result-item" data-date="${e.date}">
+      <strong>${escapeHtml(e.title)}</strong><br>
+      <small>${dateStr} ${e.time ? ' · ' + e.time : ''} ${e.source ? ' · ' + escapeHtml(e.source) : ''}</small>
+    </div>`;
+  }).join('');
+  searchResults.classList.add('open');
+});
+
+searchResults.addEventListener('click', (e) => {
+  const item = e.target.closest('.search-result-item');
+  if (!item) return;
+  const date = item.dataset.date;
+  if (date) {
+    selectDate(parseDate(date));
+    searchInput.value = '';
+    searchResults.classList.remove('open');
+    searchResults.innerHTML = '';
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.search-box')) {
+    searchResults.classList.remove('open');
+  }
+});
 
 function renderSettings() {
   const cl = document.getElementById('codesList');
