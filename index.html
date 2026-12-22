@@ -1,4 +1,4 @@
-<!-- + Saxon holidays & school holidays -->
+<!-- fixed slider scroll + 6 months range -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -775,7 +775,7 @@ let dayRangeStart = null;
 function ensureDayRange() {
   if (!dayRangeStart) {
     dayRangeStart = new Date(state.selectedDate);
-    dayRangeStart.setDate(dayRangeStart.getDate() - 30);
+    dayRangeStart.setDate(dayRangeStart.getDate() - 180);
   }
 }
 
@@ -784,7 +784,7 @@ function renderCalendar() {
   const strip = document.getElementById('dayStrip');
   strip.innerHTML = '';
   const start = new Date(dayRangeStart);
-  const days = 90;
+  const days = 370; // ~6 months before + 6 months after
   for (let i = 0; i < days; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
@@ -805,21 +805,25 @@ function renderCalendar() {
   }
   document.getElementById('kwDisplay').textContent = 'KW ' + getKW(state.selectedDate);
 
+  // Scroll selected day into center
   setTimeout(() => {
     const sel = strip.querySelector('.selected');
     if (sel) {
-      sel.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+      const stripRect = strip.getBoundingClientRect();
+      const selRect = sel.getBoundingClientRect();
+      const scrollLeft = sel.offsetLeft - (strip.clientWidth / 2) + (sel.clientWidth / 2);
+      strip.scrollTo({ left: scrollLeft, behavior: 'smooth' });
     }
-  }, 30);
+  }, 50);
 }
 
 function selectDate(d) {
   state.selectedDate = new Date(d);
-  const rangeEnd = new Date(dayRangeStart);
-  rangeEnd.setDate(rangeEnd.getDate() + 90);
-  if (d < dayRangeStart) {
-    dayRangeStart = new Date(d);
-    dayRangeStart.setDate(dayRangeStart.getDate() - 30);
+  // Expand range if needed so selected date is always visible
+  const minStart = new Date(d);
+  minStart.setDate(minStart.getDate() - 180);
+  if (!dayRangeStart || d < dayRangeStart || d > new Date(dayRangeStart.getTime() + 370 * 86400000)) {
+    dayRangeStart = minStart;
   }
   renderAll();
 }
