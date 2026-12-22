@@ -1,4 +1,4 @@
-<!-- fixed slider scroll + 6 months range -->
+<!-- continuous school holidays + muted style -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -158,6 +158,11 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 .event-time { font-weight: 600; min-width: 100px; color: var(--accent2); font-size: 0.85rem; }
 .event-title { flex: 1; font-size: 0.9rem; }
 .event-source { font-size: 0.7rem; color: #888; }
+.event-item.holiday .event-title,
+.event-item.holiday .event-source {
+  color: #999;
+  font-weight: 400;
+}
 .add-btn { margin-top: 8px; width: 100%; }
 .checklists-title {
   font-size: 1.2rem;
@@ -489,51 +494,61 @@ button.danger { background: #ff6b6b; color: white; padding: 4px 8px; font-size: 
 const STORAGE_KEY = 'schreibaeren-kalender-v2';
 const CENTRAL_PROXY = 'https://schreibaeren-ics.peter-schreiber.workers.dev/?url=';
 
-// Sächsische Feiertage & Schulferien (ganztägig)
-const SAXON_EVENTS = [
-  // Feiertage 2026
-  { date: '2026-01-01', title: 'Neujahr', source: 'Feiertag Sachsen' },
-  { date: '2026-04-03', title: 'Karfreitag', source: 'Feiertag Sachsen' },
-  { date: '2026-04-06', title: 'Ostermontag', source: 'Feiertag Sachsen' },
-  { date: '2026-05-01', title: 'Tag der Arbeit', source: 'Feiertag Sachsen' },
-  { date: '2026-05-14', title: 'Christi Himmelfahrt', source: 'Feiertag Sachsen' },
-  { date: '2026-05-25', title: 'Pfingstmontag', source: 'Feiertag Sachsen' },
-  { date: '2026-10-03', title: 'Tag der Deutschen Einheit', source: 'Feiertag Sachsen' },
-  { date: '2026-10-31', title: 'Reformationstag', source: 'Feiertag Sachsen' },
-  { date: '2026-11-18', title: 'Buß- und Bettag', source: 'Feiertag Sachsen' },
-  { date: '2026-12-25', title: '1. Weihnachtstag', source: 'Feiertag Sachsen' },
-  { date: '2026-12-26', title: '2. Weihnachtstag', source: 'Feiertag Sachsen' },
-  // Feiertage 2027
-  { date: '2027-01-01', title: 'Neujahr', source: 'Feiertag Sachsen' },
-  { date: '2027-03-26', title: 'Karfreitag', source: 'Feiertag Sachsen' },
-  { date: '2027-03-29', title: 'Ostermontag', source: 'Feiertag Sachsen' },
-  { date: '2027-05-01', title: 'Tag der Arbeit', source: 'Feiertag Sachsen' },
-  { date: '2027-05-06', title: 'Christi Himmelfahrt', source: 'Feiertag Sachsen' },
-  { date: '2027-05-17', title: 'Pfingstmontag', source: 'Feiertag Sachsen' },
-  { date: '2027-10-03', title: 'Tag der Deutschen Einheit', source: 'Feiertag Sachsen' },
-  { date: '2027-10-31', title: 'Reformationstag', source: 'Feiertag Sachsen' },
-  { date: '2027-11-17', title: 'Buß- und Bettag', source: 'Feiertag Sachsen' },
-  { date: '2027-12-25', title: '1. Weihnachtstag', source: 'Feiertag Sachsen' },
-  { date: '2027-12-26', title: '2. Weihnachtstag', source: 'Feiertag Sachsen' },
-  // Schulferien 2026/27
-  { date: '2026-10-12', title: 'Herbstferien Beginn', source: 'Schulferien Sachsen' },
-  { date: '2026-10-24', title: 'Herbstferien Ende', source: 'Schulferien Sachsen' },
-  { date: '2026-12-23', title: 'Weihnachtsferien Beginn', source: 'Schulferien Sachsen' },
-  { date: '2027-01-02', title: 'Weihnachtsferien Ende', source: 'Schulferien Sachsen' },
-  { date: '2027-02-08', title: 'Winterferien Beginn', source: 'Schulferien Sachsen' },
-  { date: '2027-02-19', title: 'Winterferien Ende', source: 'Schulferien Sachsen' },
-  { date: '2027-03-26', title: 'Osterferien Beginn', source: 'Schulferien Sachsen' },
-  { date: '2027-04-02', title: 'Osterferien Ende', source: 'Schulferien Sachsen' },
-  { date: '2027-05-15', title: 'Pfingstferien Beginn', source: 'Schulferien Sachsen' },
-  { date: '2027-05-18', title: 'Pfingstferien Ende', source: 'Schulferien Sachsen' },
-  { date: '2027-07-10', title: 'Sommerferien Beginn', source: 'Schulferien Sachsen' },
-  { date: '2027-08-20', title: 'Sommerferien Ende', source: 'Schulferien Sachsen' },
-  // Schulferien 2027/28
-  { date: '2027-10-11', title: 'Herbstferien Beginn', source: 'Schulferien Sachsen' },
-  { date: '2027-10-23', title: 'Herbstferien Ende', source: 'Schulferien Sachsen' },
-  { date: '2027-12-23', title: 'Weihnachtsferien Beginn', source: 'Schulferien Sachsen' },
-  { date: '2028-01-01', title: 'Weihnachtsferien Ende', source: 'Schulferien Sachsen' }
+// Sächsische Feiertage (einzelne Tage)
+const SAXON_HOLIDAYS = [
+  { date: '2026-01-01', title: 'Neujahr' },
+  { date: '2026-04-03', title: 'Karfreitag' },
+  { date: '2026-04-06', title: 'Ostermontag' },
+  { date: '2026-05-01', title: 'Tag der Arbeit' },
+  { date: '2026-05-14', title: 'Christi Himmelfahrt' },
+  { date: '2026-05-25', title: 'Pfingstmontag' },
+  { date: '2026-10-03', title: 'Tag der Deutschen Einheit' },
+  { date: '2026-10-31', title: 'Reformationstag' },
+  { date: '2026-11-18', title: 'Buß- und Bettag' },
+  { date: '2026-12-25', title: '1. Weihnachtstag' },
+  { date: '2026-12-26', title: '2. Weihnachtstag' },
+  { date: '2027-01-01', title: 'Neujahr' },
+  { date: '2027-03-26', title: 'Karfreitag' },
+  { date: '2027-03-29', title: 'Ostermontag' },
+  { date: '2027-05-01', title: 'Tag der Arbeit' },
+  { date: '2027-05-06', title: 'Christi Himmelfahrt' },
+  { date: '2027-05-17', title: 'Pfingstmontag' },
+  { date: '2027-10-03', title: 'Tag der Deutschen Einheit' },
+  { date: '2027-10-31', title: 'Reformationstag' },
+  { date: '2027-11-17', title: 'Buß- und Bettag' },
+  { date: '2027-12-25', title: '1. Weihnachtstag' },
+  { date: '2027-12-26', title: '2. Weihnachtstag' }
 ];
+
+// Schulferien-Bereiche (werden durchgängig erzeugt)
+const SCHOOL_HOLIDAY_RANGES = [
+  { start: '2026-10-12', end: '2026-10-24', title: 'Herbstferien' },
+  { start: '2026-12-23', end: '2027-01-02', title: 'Weihnachtsferien' },
+  { start: '2027-02-08', end: '2027-02-19', title: 'Winterferien' },
+  { start: '2027-03-26', end: '2027-04-02', title: 'Osterferien' },
+  { start: '2027-05-15', end: '2027-05-18', title: 'Pfingstferien' },
+  { start: '2027-07-10', end: '2027-08-20', title: 'Sommerferien' },
+  { start: '2027-10-11', end: '2027-10-23', title: 'Herbstferien' },
+  { start: '2027-12-23', end: '2028-01-01', title: 'Weihnachtsferien' }
+];
+
+function generateContinuousHolidays() {
+  const events = [];
+  SCHOOL_HOLIDAY_RANGES.forEach(range => {
+    let current = parseDate(range.start);
+    const end = parseDate(range.end);
+    while (current <= end) {
+      events.push({
+        date: formatDate(current),
+        title: range.title,
+        source: 'Schulferien Sachsen',
+        isHoliday: true
+      });
+      current.setDate(current.getDate() + 1);
+    }
+  });
+  return events;
+}
 
 let state = {
   selectedDate: new Date(),
@@ -711,16 +726,32 @@ function expandRecurring(ev, startParsed, endParsed) {
 
 async function loadExternalFeeds() {
   externalEvents = [];
-  // Built-in Saxon holidays & school holidays
-  SAXON_EVENTS.forEach(ev => {
+
+  // Feiertage
+  SAXON_HOLIDAYS.forEach(ev => {
     externalEvents.push({
-      id: 'sax-' + ev.date + '-' + Math.random().toString(36).slice(2),
+      id: 'hol-' + ev.date,
       title: ev.title,
       date: ev.date,
       time: '',
       allDay: true,
       note: '',
-      source: ev.source
+      source: 'Feiertag Sachsen',
+      isHoliday: false
+    });
+  });
+
+  // Schulferien durchgängig
+  generateContinuousHolidays().forEach(ev => {
+    externalEvents.push({
+      id: 'vac-' + ev.date + '-' + Math.random().toString(36).slice(2),
+      title: ev.title,
+      date: ev.date,
+      time: '',
+      allDay: true,
+      note: '',
+      source: ev.source,
+      isHoliday: true
     });
   });
 
@@ -754,7 +785,8 @@ async function loadExternalFeeds() {
               time: timeDisplay,
               allDay: inst.allDay,
               note: ev.description || '',
-              source: feed.name || 'Extern'
+              source: feed.name || 'Extern',
+              isHoliday: false
             });
           }
         });
@@ -784,7 +816,7 @@ function renderCalendar() {
   const strip = document.getElementById('dayStrip');
   strip.innerHTML = '';
   const start = new Date(dayRangeStart);
-  const days = 370; // ~6 months before + 6 months after
+  const days = 370;
   for (let i = 0; i < days; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
@@ -805,12 +837,9 @@ function renderCalendar() {
   }
   document.getElementById('kwDisplay').textContent = 'KW ' + getKW(state.selectedDate);
 
-  // Scroll selected day into center
   setTimeout(() => {
     const sel = strip.querySelector('.selected');
     if (sel) {
-      const stripRect = strip.getBoundingClientRect();
-      const selRect = sel.getBoundingClientRect();
       const scrollLeft = sel.offsetLeft - (strip.clientWidth / 2) + (sel.clientWidth / 2);
       strip.scrollTo({ left: scrollLeft, behavior: 'smooth' });
     }
@@ -819,7 +848,6 @@ function renderCalendar() {
 
 function selectDate(d) {
   state.selectedDate = new Date(d);
-  // Expand range if needed so selected date is always visible
   const minStart = new Date(d);
   minStart.setDate(minStart.getDate() - 180);
   if (!dayRangeStart || d < dayRangeStart || d > new Date(dayRangeStart.getTime() + 370 * 86400000)) {
@@ -859,7 +887,7 @@ function renderEvents() {
     el.innerHTML = '<p style="color:#888; text-align:center;">Keine Termine an diesem Tag.</p>';
   } else {
     el.innerHTML = events.map(e => `
-      <div class="event-item">
+      <div class="event-item${e.isHoliday ? ' holiday' : ''}">
         <div class="event-time">${e.allDay ? 'ganztägig' : (e.time || '')}</div>
         <div class="event-title">${escapeHtml(e.title)}${e.note ? '<br><small>'+escapeHtml(e.note)+'</small>' : ''}</div>
         ${e.source ? `<div class="event-source">${escapeHtml(e.source)}</div>` : ''}
@@ -951,7 +979,6 @@ function renderChecklists() {
     };
   });
 
-  // Pointer-based drag (iPad friendly)
   let dragged = null;
   container.querySelectorAll('.drag-pin').forEach(pin => {
     pin.addEventListener('pointerdown', function(e) {
@@ -1324,11 +1351,9 @@ if (state.authenticated) {
   setupPin();
 }
 
-// Clock updates every 10 seconds
 setInterval(updateClock, 10000);
 updateClock();
 
-// Data refresh every 30 seconds
 setInterval(() => {
   if (state.authenticated) {
     updateClock();
